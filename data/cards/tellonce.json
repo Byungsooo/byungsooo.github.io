@@ -1,0 +1,25 @@
+{
+  "title": "TellOnce: Correcting Coding Agents Once, Improving Their Future Actions",
+  "authors": "Zhou, Guo, Zhuang, Wang, Huang, Liang, et al.",
+  "venue": "Preprint 2026",
+  "arxiv": "2606.13174",
+  "ask": "Which corrections can become a check, and which can’t?",
+  "summary": "Remembering a user's correction doesn't mean an agent will follow it later. TellOnce turns one-time feedback into scoped rules and reusable runtime checks that block violations or request fixes. It cuts repeat preference violations across tasks without retraining the agent.",
+  "notes": [
+    {
+      "phrase": "doesn't mean an agent",
+      "text": "Even with Mem0 retrieving past corrections, agents still violate 57.5% of applicable preference checks.",
+      "where": "p.2"
+    },
+    {
+      "phrase": "scoped rules",
+      "text": "Rule updates were mostly tested in controlled diagnostics rather than long interactions where preferences keep changing.",
+      "where": "p.10"
+    },
+    {
+      "phrase": "reusable runtime checks",
+      "text": "A separate checker blocks violations or requests fixes, cutting violations more than just putting rules in context.",
+      "where": "p.9"
+    }
+  ]
+}

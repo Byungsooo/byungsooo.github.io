@@ -1,0 +1,25 @@
+{
+  "title": "Evolving Agents in the Dark: Retrospective Harness Optimization via Self-Preference",
+  "authors": "Pan, Liu, Lin, Zeng, Tang, Zhou, et al.",
+  "venue": "Preprint 2026",
+  "arxiv": "2606.05922",
+  "ask": "If its own vote barely helps, what does the work?",
+  "summary": "Agents can upgrade their tools and instructions from unlabeled logs without a validation set. They pick a diverse, hard subset of past tasks, re-run them in parallel, and use pairwise self-preference to choose the best update. One round boosted SWE-Bench Pro from 59% to 78%.",
+  "notes": [
+    {
+      "phrase": "diverse, hard subset",
+      "text": "I worried the LLM's 0-10 difficulty score would be noisy, so they normalize it and warn the judge against single-run noise.",
+      "where": "p.13"
+    },
+    {
+      "phrase": "re-run them in parallel",
+      "text": "I wondered if this uses RL with rewards. It doesn't—it just borrows GRPO's group-as-baseline idea to spot failures.",
+      "where": "p.4"
+    },
+    {
+      "phrase": "pairwise self-preference",
+      "text": "No fancy ranking math here: the LLM just scores candidate vs. baseline from -10 to +10, and accepts if the mean is positive.",
+      "where": "p.5"
+    }
+  ]
+}

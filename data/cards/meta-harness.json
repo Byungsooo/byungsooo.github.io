@@ -1,0 +1,13 @@
+{
+  "title": "Meta-Harness: End-to-End Optimization of Model Harnesses",
+  "authors": "Lee, Nair, Zhang, Lee, Khattab, Finn",
+  "venue": "Preprint 2026",
+  "arxiv": "2603.28052",
+  "ask": "Is this skill, or practice on the exam?",
+  "summary": "Instead of hand-crafting the code around an LLM, we can let a coding agent optimize it automatically. It stores all past code, scores, and execution traces on a filesystem, using grep and cat to diagnose failures. This beats hand-engineered harnesses across classification, math, and coding.",
+  "notes": [
+    { "phrase": "stores all past code", "text": "It never deletes old logs; it grows linearly, and the agent reads a median of 82 files per step.", "where": "p.2" },
+    { "phrase": "using grep and cat", "text": "Other text optimizers compress feedback, but full trace access lets the agent trace failures back to earlier code.", "where": "p.2" },
+    { "phrase": "beats hand-engineered harnesses", "text": "On TerminalBench-2 with Opus 4.6, it hit 76.4%, beating Claude Code at 58.0% and ranking #1 on Haiku 4.5.", "where": "p.9" }
+  ]
+}

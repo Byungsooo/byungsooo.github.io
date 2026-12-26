@@ -1,0 +1,35 @@
+/* Pair Reader reading cards, charts and cartoons in posts. */
+@font-face{font-family:"RC Serif";src:url(/fonts/cards/charis-sil-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"RC Sans";src:url(/fonts/cards/nunito-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"RC Sans";src:url(/fonts/cards/nunito-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--rc-c:#f1f1ef;--rc-b:#fff;--rc-i:#16261a;--rc-i2:#5a6159;--rc-l:#d6d8d3;--rc-a:#2e6b3a;--rc-w:#b4532a}
+:root[data-theme=dark]{--rc-c:#111613;--rc-b:#1e2520;--rc-i:#e8ede5;--rc-i2:#a5afa4;--rc-l:#303a33;--rc-a:#9be36d;--rc-w:#f0a35e}
+.post-content :is(.rcard,.bars,.toon){margin:32px 0;border:1px solid var(--rc-l);border-radius:12px;overflow:hidden;background:var(--rc-c);color:var(--rc-i);font:16px/1.5 "RC Sans",sans-serif}
+.post-content :is(.rcard,.bars) :is(p,ol,li){margin:0}
+.rcard>*{padding-left:28px;padding-right:28px}
+.rcard header{display:flex;justify-content:space-between;padding-top:18px;font-size:14px;color:var(--rc-i2)}
+.post-content .rcard a{box-shadow:none;color:var(--rc-i2);text-decoration:underline;text-underline-offset:3px}
+.rc-title{font-weight:600;font-size:19px;line-height:1.3;padding-top:8px}.rc-by{font-size:14px;color:var(--rc-i2)}
+.rc-label{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--rc-a);padding-top:18px}
+.rc-sum{font:22px/1.55 "RC Serif",Georgia,serif;padding-top:6px;padding-bottom:22px}
+.rc-sum u{text-decoration:underline 2px var(--rc-a);text-underline-offset:5px}.rc-nw,.rcard small{white-space:nowrap}
+.rc-n{display:inline-grid;place-items:center;flex:none;width:21px;height:21px;border-radius:50%;background:var(--rc-a);color:var(--rc-c);font:600 12px/1 "RC Sans",sans-serif}
+.rc-sum .rc-n{margin-left:4px;vertical-align:5px}
+.rc-found{background:var(--rc-b);border-top:1px solid var(--rc-l);padding-bottom:16px}
+.post-content .rcard ol{list-style:none;padding:0}.post-content .rcard li{display:flex;gap:10px;padding-top:10px}.rcard li .rc-n{margin-top:2px}
+.rcard small{color:var(--rc-i2);font-size:14px}
+.rcard footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 16px;background:var(--rc-b);border-top:1px solid var(--rc-l);padding-top:10px;padding-bottom:12px;font-size:14px;color:var(--rc-i2)}
+.rcard footer a{display:flex;align-items:center;gap:8px}.post-content .rcard footer img{height:26px;margin:0;border-radius:0}
+.rcard .rc-d,[data-theme=dark] .rcard .rc-l{display:none}[data-theme=dark] .rcard .rc-d{display:block}
+.post-content .bars{padding:22px 28px 18px}.b-title{font-size:21px;font-weight:600;line-height:1.3}.b-sub{color:var(--rc-i2);font-size:15px;padding-bottom:8px}
+.bars b.b-a{color:var(--rc-a);font-weight:600}.bars b.b-b{color:var(--rc-w);font-weight:600}
+.b-row{display:grid;grid-template-columns:120px 1fr;align-items:center;padding:7px 0}.b-pair{display:grid;gap:3px}
+.b-bar{display:flex;white-space:nowrap;align-items:center;gap:8px;font-size:14px;line-height:18px;font-weight:600}.b-bar i{height:16px;border-radius:0 4px 4px 0;background:var(--rc-a)}.b-bar.b-b i{background:var(--rc-w)}
+.post-content .bars figcaption{font:14px/1.5 "RC Sans",sans-serif;color:var(--rc-i2);text-align:left;padding-top:8px;margin:0}
+.toon svg{display:block;width:100%;height:auto}.toon .ac{stroke:var(--rc-a)}.toon .am{stroke:var(--rc-w)}
+.post-content .toon figcaption{font:20px/1.4 "RC Serif",Georgia,serif;color:var(--rc-i);text-align:center;padding:0 20px 20px;margin:0}
+@media(max-width:600px){.rcard>*{padding-left:18px;padding-right:18px}.rc-sum{font-size:19px}.post-content .bars{padding:18px}.b-row{grid-template-columns:1fr}}
+.rcard.rc-wait{border-style:dashed}.rc-wait .rc-sum{color:var(--rc-i2);font-style:italic}
+.post-content .ink{margin:32px 0}.post-content .ink img{display:block;width:100%;height:auto;margin:0;border-radius:0}
+.post-content .ink figcaption{font:19px/1.4 "RC Serif",Georgia,serif;color:var(--primary);text-align:center;padding:10px 12px 0;margin:0}
+.post-content .accent{color:var(--rc-a)}

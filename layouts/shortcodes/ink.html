@@ -1,0 +1,4 @@
+{{- /* A pen-and-watercolor cartoon from static/images.
+     {{< ink src="agentic-loop/homework.jpg" alt="…" caption="…" >}} */ -}}
+<figure class="ink"><img src="{{ printf "images/%s" (.Get "src") | relURL }}" alt="{{ .Get "alt" }}">
+{{ with .Get "caption" }}<figcaption>{{ . }}</figcaption>{{ end }}</figure>

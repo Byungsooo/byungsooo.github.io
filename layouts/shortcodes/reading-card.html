@@ -1,0 +1,34 @@
+{{- /* A Pair Reader reading card as text, from data/cards/<name>.json: {{< reading-card "astra" >}} */ -}}
+{{- $c := index hugo.Data.cards (.Get 0) -}}
+{{- if not $c }}{{ errorf "reading-card: no data/cards/%s.json" (.Get 0) }}{{ end -}}
+{{- /* No summary yet: a placeholder in the local preview, a failed build anywhere else, so an empty card can't go live. */ -}}
+{{- if not $c.summary -}}
+{{- if not hugo.IsServer }}{{ errorf "reading-card: data/cards/%s.json has no reading yet" (.Get 0) }}{{ end -}}
+<aside class="rcard rc-wait">
+<header><span>{{ $c.venue }}</span><a href="https://arxiv.org/abs/{{ $c.arxiv }}">arXiv:{{ $c.arxiv }}</a></header>
+<p class="rc-title">{{ $c.title }}</p>
+<p class="rc-by">{{ $c.authors }}</p>
+<p class="rc-label">Card goes here</p>
+<p class="rc-sum">{{ $c.ask }}</p>
+</aside>
+{{- else -}}
+{{- $s := $c.summary | htmlEscape -}}
+{{- range $i, $n := $c.notes -}}
+{{- $p := $n.phrase | htmlEscape -}}
+{{- if not (in $s $p) }}{{ errorf "reading-card: %q is not in the summary" $n.phrase }}{{ end -}}
+{{- $words := split $p " " -}}
+{{- $last := index (last 1 $words) 0 -}}
+{{- $rest := delimit (first (sub (len $words) 1) $words) " " -}}
+{{- $s = replace $s $p (printf "<u>%s </u><span class=\"rc-nw\"><u>%s</u><b class=\"rc-n\">%d</b></span>" $rest $last (add $i 1)) 1 -}}
+{{- end -}}
+<aside class="rcard" aria-label="Reading card: {{ $c.title }}">
+<header><span>{{ $c.venue }}</span><a href="https://arxiv.org/abs/{{ $c.arxiv }}">arXiv:{{ $c.arxiv }}</a></header>
+<p class="rc-title">{{ $c.title }}</p>
+<p class="rc-by">{{ $c.authors }}</p>
+<p class="rc-label">My reading</p>
+<p class="rc-sum">{{ $s | safeHTML }}</p>
+<div class="rc-found"><p class="rc-label">What I found</p>
+<ol>{{ range $i, $n := $c.notes }}<li><b class="rc-n" aria-hidden="true">{{ add $i 1 }}</b><span>{{ $n.text }}&nbsp;<small>{{ $n.where }}</small></span></li>{{ end }}</ol></div>
+<footer><span>Not affiliated with the authors.</span><a href="https://pairreader.com">Read with <img class="rc-l" src="{{ "images/cards/pr-logo.svg" | absURL }}" alt="Pair Reader"><img class="rc-d" src="{{ "images/cards/pr-logo-dark.svg" | absURL }}" alt="Pair Reader"></a></footer>
+</aside>
+{{- end -}}
