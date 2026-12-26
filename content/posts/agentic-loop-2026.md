@@ -6,7 +6,7 @@ tags: ["agents", "llm", "harness", "2026-review"]
 draft: false
 ---
 
-During the December holidays, I was building a hobby app. Within three days I had most of the core features working. It is now about 32,000 lines of frontend and backend code over 246 commits. AI agents wrote about 99% of it. By my own estimate, that is more than 10 times faster than I would have built it by hand, and I lost far less time to context switching.
+During the December holidays, I was building a hobby app. Within three days I had most of the core features working. It is now about 32,000 lines of frontend and backend code, built in about 250 commits. AI agents wrote about 99% of it. By my own estimate, that is more than 10 times faster than I would have built it by hand, and I lost far less time to context switching.
 
 Now I focus 100% on making sure my agents understand what I mean, so they can handle the work the way I intended, on their own and with as little intervention from me as possible. People often call this harnessing, but I think communication is a better word. It's much like how people work together in a team or a mid-sized organization.
 
