@@ -121,7 +121,7 @@ button { cursor: pointer; }
 .duck     { left: 56%; bottom: 13%; height: 15cqh; animation: waddle 5.5s ease-in-out infinite; }
 .mouse    { left: 63%; bottom: 3%;  height: 20cqh; animation: bob 4.6s ease-in-out infinite -1s; }
 .raccoon  { right: 7%; bottom: 7%;  height: 13cqh; animation-duration: 6.5s; }
-.bluebird { left: 18%; top: 50%; height: 17%; animation: perch 13s ease-in-out infinite 3s; }
+.bluebird { left: 20.9%; top: 40.8%; height: 17%; animation: perch 13s ease-in-out infinite 3s; }
 
 @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.025); } }
 @keyframes bob     { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg) translateY(-1px); } }
