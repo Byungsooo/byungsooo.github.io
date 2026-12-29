@@ -1,5 +1,7 @@
 /* Quiet Hour service worker: keeps the whole page available offline. */
-var CACHE = "quiet-hour-v3";
+var CACHE = "quiet-hour-v4";
+/* Music is big, so it lives in its own cache that survives app updates. */
+var MUSIC = "quiet-hour-music-v1";
 var ASSETS = [
   "./",
   "./index.html",
@@ -25,7 +27,11 @@ var ASSETS = [
   "./img/bear.webp",
   "./img/hedgehog.webp",
   "./img/mouse.webp",
-  "./img/raccoon.webp"
+  "./img/raccoon.webp",
+  "./img/musicbox.webp",
+  "./img/m-lofi.webp",
+  "./img/m-piano.webp",
+  "./img/m-guitar.webp"
 ];
 
 self.addEventListener("install", function (e) {
@@ -37,7 +43,7 @@ self.addEventListener("install", function (e) {
 self.addEventListener("activate", function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k.indexOf("quiet-hour-") === 0 && k !== CACHE; })
+      return Promise.all(keys.filter(function (k) { return k.indexOf("quiet-hour-") === 0 && k !== CACHE && k !== MUSIC; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
@@ -51,6 +57,18 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  if (url.pathname.indexOf("/music/") !== -1) {
+    // cache-first: fetch a track once, then play it offline forever
+    e.respondWith(caches.open(MUSIC).then(function (cache) {
+      return cache.match(url.pathname).then(function (hit) {
+        return hit || fetch(url.pathname).then(function (res) {
+          if (res && res.ok && res.status === 200) cache.put(url.pathname, res.clone());
+          return res;
+        });
+      });
+    }));
+    return;
+  }
   var key = req.mode === "navigate" ? "./index.html" : req;
   e.respondWith(
     caches.open(CACHE).then(function (cache) {

@@ -51,6 +51,29 @@
       <img class="pal raccoon" data-pal="raccoon" role="button" aria-label="Raccoon: tap for a word of encouragement"  src="img/raccoon.webp" alt="">
     </div>
 
+    <!-- focus music picker -->
+    <div class="music-pop" id="musicPop" role="dialog" aria-labelledby="musicTitle" hidden>
+      <div class="music-head">
+        <h2 id="musicTitle">Focus music</h2>
+        <button class="music-close" id="musicClose" type="button" aria-label="Close">&times;</button>
+      </div>
+      <ul class="music-list" role="radiogroup" aria-labelledby="musicTitle">
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="lofi">
+          <img src="img/m-lofi.webp" alt=""><span class="t-text"><span class="t-name">Rainy Cocoa</span><span class="t-desc">Mellow lo-fi beats with soft rain</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="piano">
+          <img src="img/m-piano.webp" alt=""><span class="t-text"><span class="t-name">Meadow Piano</span><span class="t-desc">Gentle piano, sunny and calm</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="guitar">
+          <img src="img/m-guitar.webp" alt=""><span class="t-text"><span class="t-name">Picnic Guitar</span><span class="t-desc">Warm acoustic guitar under a tree</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track track-off" role="radio" aria-checked="true" data-track="">
+          <span class="off-dot" aria-hidden="true">&#8722;</span><span class="t-text"><span class="t-name">No music</span><span class="t-desc">Just the meadow</span></span></button></li>
+      </ul>
+      <label class="music-vol">
+        <span>Volume</span>
+        <input type="range" id="musicVol" min="0" max="100" value="60" aria-label="Music volume">
+      </label>
+      <p class="music-note" id="musicNote"></p>
+    </div>
+
     <!-- what a friend says when tapped -->
     <div class="pal-say" id="palSay" aria-hidden="true"><p id="palSayText"></p></div>
 
@@ -62,6 +85,11 @@
     <!-- ===== Top corners ===== -->
     <div class="caption-box" aria-hidden="true">Quiet Hour</div>
     <div class="top-tools">
+      <button class="tool tool-music" id="musicBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="musicPop" title="Focus music">
+        <img src="img/musicbox.webp" alt="">
+        <span class="notes" aria-hidden="true"><i>&#9834;</i><i>&#9835;</i></span>
+        <span class="sr-only" id="musicLabel">Focus music: off</span>
+      </button>
       <button class="tool" id="soundBtn" type="button" aria-pressed="true" title="Sound (chime at the end)">
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <path class="ink-fill" fill="#F6CF3A" d="M16 4 C 10 4 8 9 8 14 L 8 20 L 5 24 L 27 24 L 24 20 L 24 14 C 24 9 22 4 16 4 Z"/>

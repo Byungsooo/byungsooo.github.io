@@ -195,6 +195,7 @@
     if (a && a.classList && a.classList.contains("digit")) primaryBtn.focus();
     setState("running");
     speak(pick(START_LINES), 4000);
+    musicOnStart();
     announce("Started. " + words(S.setSec) + ".");
     startTicking();
     scheduleChime(S.durationMs);
@@ -230,6 +231,7 @@
     stopTicking();
     wakeLock(false);
     setState("done");
+    if (typeof musicOnDone === "function") musicOnDone();
     if (!silent) {
       if (!chimeScheduled) playChime(0);
       chimeScheduled = false;
@@ -418,6 +420,162 @@
       if (S.muted) cancelChime(); else scheduleChime(remainingMs());
     }
   });
+
+  /* ---------------- focus music ---------------- */
+  var MUSIC_KEY = "quietHour.music.v1";
+  var TRACKS = {
+    lofi:   { file: "music/lofi.mp3",   name: "Rainy Cocoa" },
+    piano:  { file: "music/piano.mp3",  name: "Meadow Piano" },
+    guitar: { file: "music/guitar.mp3", name: "Picnic Guitar" }
+  };
+  var musicBtn = $("musicBtn"), musicPop = $("musicPop"), musicClose = $("musicClose");
+  var musicVol = $("musicVol"), musicNote = $("musicNote"), musicLabel = $("musicLabel");
+  var trackBtns = Array.prototype.slice.call(document.querySelectorAll(".track"));
+  var M = { track: "", vol: 60 };
+  try { var md = JSON.parse(localStorage.getItem(MUSIC_KEY) || "{}"); if (md.track in TRACKS) M.track = md.track; if (typeof md.vol === "number") M.vol = md.vol; } catch (e) {}
+  function saveMusic() { try { localStorage.setItem(MUSIC_KEY, JSON.stringify(M)); } catch (e) {} }
+
+  var blobs = {};            // track -> object URL (fetched once, served offline by the service worker)
+  var deck = [], cur = 0;   // two players that cross-fade into each other for a seamless loop
+  var master = null, playing = false, fadingOut = 0, loopTimer = 0;
+  var XFADE = 4;             // seconds
+
+  function fetchTrack(id) {
+    if (blobs[id]) return Promise.resolve(blobs[id]);
+    return fetch(TRACKS[id].file).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.blob();
+    }).then(function (b) { return (blobs[id] = URL.createObjectURL(b)); });
+  }
+  function setupDecks() {
+    unlockAudio();
+    if (deck.length || !ctx) return !!deck.length;
+    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    for (var i = 0; i < 2; i++) {
+      var a = new Audio(); a.preload = "auto"; a.crossOrigin = "anonymous";
+      var g = ctx.createGain(); g.gain.value = 0;
+      ctx.createMediaElementSource(a).connect(g); g.connect(master);
+      deck.push({ el: a, gain: g });
+    }
+    return true;
+  }
+  function volTarget() { var v = M.vol / 100; return v * v * 0.9; }
+  function ramp(param, to, sec) {
+    var t = ctx.currentTime;
+    param.cancelScheduledValues(t);
+    param.setValueAtTime(param.value, t);
+    param.linearRampToValueAtTime(to, t + Math.max(0.02, sec));
+  }
+  function scheduleLoop() {
+    clearTimeout(loopTimer);
+    var d = deck[cur], dur = d.el.duration;
+    if (!playing || !isFinite(dur)) return;
+    var wait = Math.max(0.5, dur - d.el.currentTime - XFADE);
+    loopTimer = setTimeout(crossfade, wait * 1000);
+  }
+  function crossfade() {
+    if (!playing) return;
+    var now = deck[cur], nxt = deck[1 - cur];
+    nxt.el.src = now.el.src; nxt.el.currentTime = 0;
+    nxt.gain.gain.value = 0;
+    var p = nxt.el.play(); if (p && p.catch) p.catch(function () {});
+    ramp(nxt.gain.gain, 1, XFADE); ramp(now.gain.gain, 0, XFADE);
+    setTimeout(function () { now.el.pause(); }, XFADE * 1000 + 200);
+    cur = 1 - cur;
+    scheduleLoop();
+  }
+  function startMusic(id) {
+    if (!id || !setupDecks()) return;
+    clearTimeout(fadingOut);
+    var btn = trackBtns.filter(function (b) { return b.dataset.track === id; })[0];
+    if (btn) btn.classList.add("loading");
+    musicNote.textContent = blobs[id] ? "" : "Loading the music…";
+    fetchTrack(id).then(function (url) {
+      if (M.track !== id) return;
+      deck.forEach(function (d) { d.el.pause(); d.gain.gain.value = 0; });
+      var d = deck[cur];
+      d.el.src = url; d.el.currentTime = 0;
+      d.gain.gain.value = 1;
+      var p = d.el.play();
+      playing = true;
+      ramp(master.gain, volTarget(), 1.5);
+      if (p && p.catch) p.catch(function () { musicNote.textContent = "Tap the music box again to start the music."; playing = false; renderMusic(); });
+      d.el.onloadedmetadata = scheduleLoop;
+      if (d.el.readyState >= 1) scheduleLoop();
+      musicNote.textContent = "";
+      renderMusic();
+    }).catch(function () {
+      musicNote.textContent = "Couldn't load this one. It needs internet the first time.";
+      if (M.track === id) { M.track = ""; saveMusic(); }
+      renderMusic();
+    }).then(function () { if (btn) btn.classList.remove("loading"); });
+  }
+  function stopMusic(fadeSec) {
+    clearTimeout(loopTimer);
+    if (!master || !playing) { playing = false; renderMusic(); return; }
+    playing = false;
+    ramp(master.gain, 0, fadeSec || 0.6);
+    clearTimeout(fadingOut);
+    fadingOut = setTimeout(function () { deck.forEach(function (d) { d.el.pause(); }); }, (fadeSec || 0.6) * 1000 + 100);
+    renderMusic();
+  }
+  function chooseTrack(id) {
+    M.track = id; saveMusic();
+    if (id) startMusic(id); else stopMusic(0.8);
+    renderMusic();
+  }
+  function renderMusic() {
+    trackBtns.forEach(function (b) { b.setAttribute("aria-checked", String(b.dataset.track === M.track)); });
+    musicBtn.classList.toggle("playing", playing);
+    musicLabel.textContent = "Focus music: " + (M.track ? TRACKS[M.track].name + (playing ? ", playing" : "") : "off");
+    musicVol.value = M.vol;
+  }
+  function openMusic() {
+    musicPop.hidden = false; musicBtn.setAttribute("aria-expanded", "true");
+    var sel = trackBtns.filter(function (b) { return b.getAttribute("aria-checked") === "true"; })[0] || trackBtns[0];
+    sel.focus();
+    // a paused choice from last time starts again on this tap
+    if (M.track && !playing) startMusic(M.track);
+  }
+  function closeMusic(returnFocus) {
+    musicPop.hidden = true; musicBtn.setAttribute("aria-expanded", "false");
+    if (returnFocus) musicBtn.focus();
+  }
+  musicBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (musicPop.hidden) openMusic(); else closeMusic(false);
+  });
+  musicClose.addEventListener("click", function () { closeMusic(true); });
+  trackBtns.forEach(function (b, i) {
+    b.addEventListener("click", function () { chooseTrack(b.dataset.track); });
+    b.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var n = trackBtns[(i + (e.key === "ArrowDown" ? 1 : trackBtns.length - 1)) % trackBtns.length];
+        n.focus();
+      }
+    });
+  });
+  musicVol.addEventListener("input", function () {
+    M.vol = Number(musicVol.value); saveMusic();
+    if (master && playing) ramp(master.gain, volTarget(), 0.15);
+  });
+  musicPop.addEventListener("click", function (e) { e.stopPropagation(); });
+  musicPop.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); closeMusic(true); } });
+  document.addEventListener("click", function () { if (!musicPop.hidden) closeMusic(false); });
+  renderMusic();
+
+  // Hooks used by the timer: start the chosen music with a round, fade it when the round ends.
+  function musicOnStart() { if (M.track && !playing) startMusic(M.track); }
+  function musicOnDone() { if (playing) stopMusic(3); }
+
+  // Fetch every track once in the background, so the music works offline later.
+  function warmMusicCache() {
+    Object.keys(TRACKS).forEach(function (id, i) {
+      setTimeout(function () { fetch(TRACKS[id].file).catch(function () {}); }, 4000 + i * 3000);
+    });
+  }
+  if (navigator.onLine !== false) window.addEventListener("load", function () { setTimeout(warmMusicCache, 6000); });
 
   /* ---------------- fullscreen ---------------- */
   var fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
