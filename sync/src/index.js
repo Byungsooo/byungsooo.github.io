@@ -43,6 +43,13 @@ function clean(e) {
 
 export default {
   async fetch(req, env) {
+    try { return await handle(req, env); }
+    catch (e) { return json(req, 500, { error: "server" }); }   // keep CORS headers so the page can read the error
+  }
+};
+
+async function handle(req, env) {
+  {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
     const url = new URL(req.url);
     if (req.method !== "POST") return json(req, 405, { error: "method" });
@@ -81,4 +88,4 @@ export default {
       more
     });
   }
-};
+}

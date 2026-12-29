@@ -1239,6 +1239,9 @@
     }
     box.appendChild(row);
     if (syncMsg) box.appendChild(el("p", "sync-msg", syncMsg));
+    var hl = el("button", "s-btn small help-link", W.fam ? "How sync works" : "How to set up sync"); hl.type = "button";
+    hl.addEventListener("click", function (e) { e.stopPropagation(); openHelp(W.fam ? "offline" : "sync"); });
+    box.appendChild(hl);
     return box;
   }
   function radioRow(name, label, on, fn) {
@@ -1394,6 +1397,89 @@
     if (!readWallet().pin) { newPin("Set a parent PIN", after, back); return; }
     checkPin("Change parent PIN", "First, the current PIN.", function () { newPin("New parent PIN", after, back); }, back);
   }
+
+  /* ---------------- help guide ---------------- */
+  var HELP = window.QH_HELP || [], HMARKS = window.QH_HELP_MARKS || {};
+  var helpBtn = $("helpBtn"), helpPop = $("helpPop"), helpBody = $("helpBody"), helpTitle = $("helpTitle");
+  var helpBack = $("helpBack"), helpClose = $("helpClose");
+  var helpTopics = [];
+  HELP.forEach(function (g) { g.topics.forEach(function (t) { t.group = g.group; helpTopics.push(t); }); });
+
+  function renderHelpIndex() {
+    helpTitle.textContent = "How it works"; helpBack.hidden = true;
+    helpBody.textContent = "";
+    HELP.forEach(function (g) {
+      helpBody.appendChild(el("p", "help-group", g.group));
+      var ul = el("ul", "help-topics");
+      g.topics.forEach(function (t) {
+        var li = el("li"), b = el("button", "help-topic"); b.type = "button";
+        b.appendChild(icon(t.icon, "")); b.appendChild(el("span", "", t.title));
+        b.addEventListener("click", function () { showHelpTopic(t.id); });
+        li.appendChild(b); ul.appendChild(li);
+      });
+      helpBody.appendChild(ul);
+    });
+    helpBody.scrollTop = 0;
+  }
+  function showHelpTopic(id) {
+    var i = helpTopics.map(function (t) { return t.id; }).indexOf(id);
+    if (i < 0) { renderHelpIndex(); return; }
+    var t = helpTopics[i];
+    helpTitle.textContent = t.title; helpBack.hidden = false;
+    helpBody.textContent = "";
+    t.steps.forEach(function (st, si) {
+      var sec = el("section", "help-step");
+      if (t.steps.length > 1) sec.appendChild(el("h3", "", "Step " + (si + 1)));
+      var info = HMARKS[st.shot] || { r: 1.6, m: [] };
+      var fig = el("figure", "h-fig");
+      var img = icon("img/help/" + st.shot + ".webp", "");
+      img.width = 900; img.height = Math.round(900 / info.r); img.loading = "lazy";
+      img.alt = st.marks.join(" ");
+      fig.appendChild(img);
+      info.m.forEach(function (m, k) {
+        var mk = el("span", "h-mark");
+        mk.style.left = m[0] + "%"; mk.style.top = m[1] + "%"; mk.style.width = m[2] + "%"; mk.style.height = m[3] + "%";
+        mk.appendChild(el("span", "h-badge", String(k + 1)));
+        fig.appendChild(mk);
+      });
+      sec.appendChild(fig);
+      var ol = el("ol", "h-steps");
+      st.marks.forEach(function (txt, k) {
+        var li = el("li"); li.appendChild(el("span", "h-num", String(k + 1))); li.appendChild(el("span", "", txt)); ol.appendChild(li);
+      });
+      sec.appendChild(ol);
+      if (st.text) sec.appendChild(el("p", "h-note", st.text));
+      helpBody.appendChild(sec);
+    });
+    var nav = el("div", "help-nav");
+    var prev = helpTopics[i - 1], next = helpTopics[i + 1];
+    var pb = el("button", "s-btn small", prev ? "‹ " + prev.title : "‹ Topics"); pb.type = "button";
+    pb.addEventListener("click", function () { if (prev) showHelpTopic(prev.id); else renderHelpIndex(); });
+    nav.appendChild(pb);
+    if (next) { var nb = el("button", "s-btn small go", next.title + " ›"); nb.type = "button"; nb.addEventListener("click", function () { showHelpTopic(next.id); }); nav.appendChild(nb); }
+    helpBody.appendChild(nav);
+    helpPop.scrollTop = 0;
+    helpBack.focus();
+  }
+  function openHelp(topic) {
+    if (!shopPop.hidden) closeShop(false);
+    if (!musicPop.hidden) closeMusic(false);
+    helpPop.hidden = false; helpBtn.setAttribute("aria-expanded", "true");
+    if (topic) showHelpTopic(topic); else { renderHelpIndex(); helpClose.focus(); }
+  }
+  function closeHelp(returnFocus) {
+    helpPop.hidden = true; helpBtn.setAttribute("aria-expanded", "false");
+    if (returnFocus) helpBtn.focus();
+  }
+  helpBtn.addEventListener("click", function (e) { e.stopPropagation(); if (helpPop.hidden) openHelp(); else closeHelp(false); });
+  helpClose.addEventListener("click", function () { closeHelp(true); });
+  helpBack.addEventListener("click", function () { renderHelpIndex(); helpClose.focus(); });
+  helpPop.addEventListener("click", function (e) { e.stopPropagation(); });
+  helpPop.addEventListener("keydown", function (e) { if (e.key === "Escape") closeHelp(true); e.stopPropagation(); });
+  document.addEventListener("click", function () { if (!helpPop.hidden) closeHelp(false); });
+  [acornBtn, musicBtn].forEach(function (b) { b.addEventListener("click", function () { if (!helpPop.hidden) closeHelp(false); }); });
+  $("shopHelp").addEventListener("click", function (e) { e.stopPropagation(); openHelp(["shop", "use", W.fam ? "offline" : "sync"][tabIdx]); });
+  $("musicHelp").addEventListener("click", function (e) { e.stopPropagation(); openHelp("music"); });
 
   renderAcorns();
   syncSoon(1500);

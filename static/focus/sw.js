@@ -1,13 +1,31 @@
 /* Quiet Hour service worker: keeps the whole page available offline. */
-var CACHE = "quiet-hour-v8";
+var CACHE = "quiet-hour-v9";
 /* Music is big, so it lives in its own cache that survives app updates. */
 var MUSIC = "quiet-hour-music-v1";
 var ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=8",
-  "./app.js?v=8",
-  "./lines.js?v=8",
+  "./style.css?v=9",
+  "./app.js?v=9",
+  "./lines.js?v=9",
+  "./help.js?v=9",
+  "./help-marks.js?v=9",
+  "./img/help/earn-ring.webp",
+  "./img/help/earn-start.webp",
+  "./img/help/join.webp",
+  "./img/help/joined.webp",
+  "./img/help/music.webp",
+  "./img/help/offline.webp",
+  "./img/help/pin-change.webp",
+  "./img/help/pin-set.webp",
+  "./img/help/shop-confirm.webp",
+  "./img/help/shop-open.webp",
+  "./img/help/sync-code.webp",
+  "./img/help/sync-on.webp",
+  "./img/help/sync-tools.webp",
+  "./img/help/timer.webp",
+  "./img/help/use-checks.webp",
+  "./img/help/use-open.webp",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-192.png",
