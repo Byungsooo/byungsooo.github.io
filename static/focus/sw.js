@@ -1,13 +1,13 @@
 /* Quiet Hour service worker: keeps the whole page available offline. */
-var CACHE = "quiet-hour-v6";
+var CACHE = "quiet-hour-v7";
 /* Music is big, so it lives in its own cache that survives app updates. */
 var MUSIC = "quiet-hour-music-v1";
 var ASSETS = [
   "./",
   "./index.html",
-  "./style.css",
-  "./app.js",
-  "./lines.js",
+  "./style.css?v=7",
+  "./app.js?v=7",
+  "./lines.js?v=7",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-192.png",
@@ -49,7 +49,10 @@ var ASSETS = [
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (c) {
+      // cache: "reload" skips the browser's HTTP cache, so a new page is never saved with an old style sheet
+      return c.addAll(ASSETS.map(function (u) { return new Request(u, { cache: "reload" }); }));
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
@@ -85,8 +88,8 @@ self.addEventListener("fetch", function (e) {
   var key = req.mode === "navigate" ? "./index.html" : req;
   e.respondWith(
     caches.open(CACHE).then(function (cache) {
-      return cache.match(key, { ignoreSearch: true }).then(function (hit) {
-        var net = fetch(req).then(function (res) {
+      return cache.match(key, { ignoreSearch: req.mode === "navigate" }).then(function (hit) {
+        var net = fetch(req, { cache: "no-cache" }).then(function (res) {
           if (res && res.ok && res.type === "basic") cache.put(key, res.clone());
           return res;
         }).catch(function () { return hit; });
