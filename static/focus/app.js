@@ -454,46 +454,6 @@
     }
   });
 
-  /* ---------------- grass tufts and flowers ---------------- */
-  (function grow() {
-    var box = $("tufts");
-    var ns = "http://www.w3.org/2000/svg";
-    var spots = [
-      [3, 70], [9, 40], [16, 78], [22, 55], [31, 82], [37, 45], [44, 72], [50, 30],
-      [56, 66], [62, 84], [68, 42], [74, 70], [81, 52], [87, 80], [93, 38], [98, 66],
-      [27, 22], [60, 18], [85, 14]
-    ];
-    var shapes = [
-      "M4 24 L2 12 M10 24 L11 5 M16 24 L20 9 M22 24 L27 15",
-      "M5 24 L3 14 M11 24 L13 7 M18 24 L24 12",
-      "M3 24 L6 10 M9 24 L8 4 M15 24 L17 11 M21 24 L26 8 M26 24 L29 17"
-    ];
-    spots.forEach(function (p, i) {
-      var svg = document.createElementNS(ns, "svg");
-      svg.setAttribute("viewBox", "0 0 30 26");
-      svg.setAttribute("class", "tuft");
-      svg.style.left = p[0] + "%";
-      svg.style.top = p[1] + "%";
-      svg.style.animationDelay = (-(i * 0.73) % 5).toFixed(2) + "s";
-      svg.style.animationDuration = (4.2 + (i % 4) * 0.6).toFixed(1) + "s";
-      var path = document.createElementNS(ns, "path");
-      path.setAttribute("d", shapes[i % shapes.length]);
-      svg.appendChild(path);
-      box.appendChild(svg);
-    });
-    [[12, 60, "#E8432E"], [47, 80, "#F6CF3A"], [71, 58, "#E8432E"], [90, 62, "#F6CF3A"], [35, 64, "#FFFDF7"]].forEach(function (f) {
-      var svg = document.createElementNS(ns, "svg");
-      svg.setAttribute("viewBox", "0 0 14 14");
-      svg.setAttribute("class", "flower");
-      svg.style.left = f[0] + "%"; svg.style.top = f[1] + "%";
-      var c = document.createElementNS(ns, "circle");
-      c.setAttribute("cx", "7"); c.setAttribute("cy", "7"); c.setAttribute("r", "5");
-      c.setAttribute("fill", f[2]); c.setAttribute("stroke", "#1A1A1A"); c.setAttribute("stroke-width", "2");
-      svg.appendChild(c);
-      box.appendChild(svg);
-    });
-  })();
-
   /* ---------------- boot ---------------- */
   load();
   renderSound();

@@ -1,5 +1,5 @@
 /* Quiet Hour service worker: keeps the whole page available offline. */
-var CACHE = "quiet-hour-v1";
+var CACHE = "quiet-hour-v2";
 var ASSETS = [
   "./",
   "./index.html",
@@ -10,7 +10,21 @@ var ASSETS = [
   "./icon-192.png",
   "./icon-512.png",
   "./apple-touch-icon.png",
-  "./fonts/PatrickHand-Regular.ttf"
+  "./fonts/PatrickHand-Regular.ttf",
+  "./img/background.webp",
+  "./img/tree.webp",
+  "./img/cloud1.webp",
+  "./img/cloud2.webp",
+  "./img/cloud4.webp",
+  "./img/bluebird.webp",
+  "./img/bunny.webp",
+  "./img/duck.webp",
+  "./img/cat.webp",
+  "./img/fox.webp",
+  "./img/bear.webp",
+  "./img/hedgehog.webp",
+  "./img/mouse.webp",
+  "./img/raccoon.webp"
 ];
 
 self.addEventListener("install", function (e) {

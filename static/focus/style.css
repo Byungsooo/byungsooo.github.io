@@ -59,7 +59,7 @@ button { cursor: pointer; }
   justify-self: center;
   overflow: hidden;
   container-type: size;
-  background: var(--sky);
+  background: var(--sky) url(img/background.webp) 50% 100% / cover no-repeat;
   border: 4px solid var(--ink);
   border-radius: 18px 6px 14px 8px / 8px 16px 6px 18px;
 }
@@ -70,7 +70,7 @@ button { cursor: pointer; }
   position: absolute; left: 0;
   animation: drift linear infinite;
 }
-.c1 { top: 5%;  width: clamp(110px, 17cqw, 220px); animation-duration: 160s; animation-delay: -40s; }
+.c1 { top: 5%;  width: clamp(110px, 15cqw, 210px); animation-duration: 160s; animation-delay: -40s; }
 .c2 { top: 17%; width: clamp(140px, 22cqw, 290px); animation-duration: 210s; animation-delay: -150s; }
 .c3 { top: 33%; width: clamp(80px, 12cqw, 160px);  animation-duration: 130s; animation-delay: -95s; }
 @keyframes drift {
@@ -91,91 +91,54 @@ button { cursor: pointer; }
   86% { opacity: 0; transform: translateX(60px); }
 }
 
-/* ---------- tree + Pebble ---------- */
+/* ---------- tree ---------- */
 .tree {
   position: absolute; z-index: 2;
-  right: 2%; bottom: 17%;
-  height: 72%;
+  right: -3%; bottom: 17%;
+  height: 74%;
+  aspect-ratio: 700 / 875;
   pointer-events: none;
+  transform-origin: 55% 100%;
+  animation: sway 8s ease-in-out infinite;
 }
-.tree svg { height: 100%; width: auto; display: block; overflow: visible; }
-.canopy { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 7s ease-in-out infinite; }
-@keyframes sway { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1.2deg); } }
-.shake { transform-box: fill-box; transform-origin: 50% 50%; animation: shake 2.6s ease-in-out infinite; }
-.s2 { animation-delay: -.7s; animation-duration: 3.1s; }
-.s3 { animation-delay: -1.4s; animation-duration: 2.3s; }
-.s4 { animation-delay: -2s; animation-duration: 2.9s; }
-@keyframes shake { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(9deg); } }
+.tree-img { width: 100%; height: 100%; display: block; }
+@keyframes sway { 0%, 100% { transform: rotate(-0.7deg); } 50% { transform: rotate(0.9deg); } }
 
-.pebble { transform-box: fill-box; transform-origin: 50% 100%; animation: hop 25s ease-in-out infinite 6s; }
-@keyframes hop {
-  0%, 90%, 100% { transform: translate(0, 0); }
-  92% { transform: translate(-3px, -10px); }
-  94% { transform: translate(-6px, 0); }
-  96% { transform: translate(-3px, -8px); }
-  98% { transform: translate(0, 0); }
-}
-
-/* ---------- ground ---------- */
-.ground {
-  position: absolute; z-index: 3;
-  left: 0; right: 0; bottom: 0; height: 24%;
-  pointer-events: none;
-}
-.ground-fill { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.tufts { position: absolute; inset: 0; }
-.tuft {
-  position: absolute; width: clamp(18px, 2.6cqw, 34px); height: auto;
-  fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round;
+/* ---------- the crowd of friends ---------- */
+.crowd { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.pal {
+  position: absolute; display: block; width: auto;
   transform-origin: 50% 100%;
-  animation: tuft 5s ease-in-out infinite;
+  animation: breathe 4.4s ease-in-out infinite;
+  user-select: none; -webkit-user-drag: none;
 }
-@keyframes tuft { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
-.flower { position: absolute; width: clamp(9px, 1.1cqw, 14px); height: auto; }
+/* where each friend sits (laptop) */
+.cat      { left: 1%;  bottom: 6%;  height: 15cqh; animation: stretch 7s ease-in-out infinite; }
+.fox      { left: 13%; bottom: 8%;  height: 24cqh; animation-duration: 5.2s; }
+.bunny    { left: 25%; bottom: 14%; height: 23cqh; animation: bob 3.6s ease-in-out infinite; }
+.bear     { left: 33%; bottom: 3%;  height: 22cqh; animation-duration: 4.8s; animation-delay: -1.2s; }
+.hedgehog { left: 46%; bottom: 7%;  height: 14cqh; animation-duration: 3.9s; animation-delay: -2s; }
+.duck     { left: 56%; bottom: 13%; height: 15cqh; animation: waddle 5.5s ease-in-out infinite; }
+.mouse    { left: 63%; bottom: 3%;  height: 20cqh; animation: bob 4.6s ease-in-out infinite -1s; }
+.raccoon  { right: 7%; bottom: 7%;  height: 13cqh; animation-duration: 6.5s; }
+.bluebird { left: 18%; top: 50%; height: 17%; animation: perch 13s ease-in-out infinite 3s; }
 
-/* ---------- cast ---------- */
-.cast {
-  position: absolute; z-index: 5;
-  left: 5%; bottom: 5%;
-  height: min(34cqh, 24cqw);
-  aspect-ratio: 370 / 222;
-  pointer-events: none;
-}
-.cast svg { width: 100%; height: 100%; display: block; overflow: visible; }
-
-.mochi, .body, .tail, .scarf-tails, .head, .eyes, .eye, .ear-r, .ear-flap, .plum, .plum-body, .plum-wing {
-  transform-box: fill-box;
-}
-.body { transform-origin: 50% 100%; animation: breathe 4.2s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.025); } }
-
-.tail { transform-origin: 100% 85%; animation: wag 2.8s ease-in-out infinite; }
-@keyframes wag { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(8deg); } }
-
-.scarf-tails { transform-origin: 100% 20%; animation: flutter 3.2s ease-in-out infinite; }
-@keyframes flutter { 0%, 100% { transform: rotate(-3deg) skewY(-2deg); } 50% { transform: rotate(5deg) skewY(3deg); } }
-
-.head { transform-origin: 30% 90%; transition: transform .6s ease; }
-.eyes { transition: transform .6s ease; }
-.eye { transform-origin: 50% 50%; animation: blink 7.3s infinite; }
-@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } 97% { transform: scaleY(1); } }
-
-.ear-flap { transform-origin: 0% 50%; animation: twitch 15s ease-in-out infinite 3s; }
-@keyframes twitch { 0%, 94%, 100% { transform: rotate(0); } 96% { transform: rotate(-22deg); } 98% { transform: rotate(4deg); } }
-.ear-r { transform-origin: 50% 100%; transition: transform .5s ease; }
-
-.plum { transform-origin: 50% 100%; transition: transform .5s ease; }
-.plum-body { transform-origin: 50% 90%; animation: tilt 12s ease-in-out infinite 2s; }
-@keyframes tilt {
-  0%, 38%, 56%, 100% { transform: rotate(0); }
-  42%, 52% { transform: rotate(-10deg); }
+@keyframes bob     { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg) translateY(-1px); } }
+@keyframes waddle  { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-3deg); } 40% { transform: rotate(3deg); } 60% { transform: rotate(0); } }
+@keyframes stretch { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(1.035) scaleY(.985); } }
+@keyframes perch {
+  0%, 84%, 100% { transform: translateY(0) rotate(0); }
+  87% { transform: translateY(-9px) rotate(-6deg); }
+  90% { transform: translateY(0) rotate(0); }
+  93% { transform: translateY(-6px) rotate(4deg); }
+  96% { transform: translateY(0); }
 }
-.plum-wing { transform-origin: 0% 0%; }
 
 /* falling leaf */
 .leaf {
   position: absolute; z-index: 6; pointer-events: none;
-  right: 22%; top: 34%;
+  right: 20%; top: 36%;
   width: clamp(14px, 1.8cqw, 22px);
   opacity: 0;
   animation: fall 31s ease-in-out infinite 9s;
@@ -189,36 +152,17 @@ button { cursor: pointer; }
   34%, 100% { opacity: 0; transform: translate(-18cqw, 42cqh) rotate(20deg); }
 }
 
-/* Character states */
-[data-state="running"] .head { transform: rotate(7deg) translateY(2px); }
-[data-state="running"] .eyes { transform: translate(3px, 5px); }
-[data-state="running"] .tail { animation-duration: 4.5s; }
-.lastmin .ear-r { transform: rotate(-8deg) translateY(-3px); }
-.lastmin .plum { transform: rotate(-12deg) translateY(-2px); }
-[data-state="paused"] .head { transform: rotate(-3deg) translateY(-4px); }
-
-/* Done: one short cheer */
-.cheer .mochi { animation: cheer-hop 1.5s ease-in-out 2; transform-origin: 50% 100%; }
+/* Done: everyone cheers once, a little out of step */
+.cheer .pal { animation: cheer-hop .7s ease-in-out 3 !important; }
+.cheer .fox { animation-delay: .1s !important; }
+.cheer .bear { animation-delay: .2s !important; }
+.cheer .duck { animation-delay: .15s !important; }
+.cheer .mouse { animation-delay: .3s !important; }
+.cheer .hedgehog { animation-delay: .25s !important; }
+.cheer .raccoon { animation-delay: .4s !important; }
 @keyframes cheer-hop {
   0%, 100% { transform: translateY(0); }
-  20% { transform: translateY(-14px); }
-  40% { transform: translateY(0); }
-  60% { transform: translateY(-9px); }
-  80% { transform: translateY(0); }
-}
-.cheer .tail { animation: wag .5s ease-in-out 6; }
-.cheer .plum { animation: cheer-flap 1s ease-in-out 3; }
-@keyframes cheer-flap {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-16px) rotate(-8deg); }
-}
-.cheer .pebble { animation: loop 3s ease-in-out 1; }
-@keyframes loop {
-  0%   { transform: translate(0, 0); }
-  25%  { transform: translate(-40px, -60px) rotate(-20deg); }
-  50%  { transform: translate(-90px, -30px) rotate(10deg); }
-  75%  { transform: translate(-40px, -70px) rotate(-10deg); }
-  100% { transform: translate(0, 0); }
+  45% { transform: translateY(-14px) rotate(-2deg); }
 }
 .cheer .balloon { animation: wobble 1s ease-in-out 1; }
 @keyframes wobble {
@@ -435,8 +379,15 @@ button { cursor: pointer; }
   .presets { gap: 6px; max-width: 100%; overflow-x: auto; padding: 2px; }
   .chip { min-width: 46px; font-size: 19px; }
   .tail-svg { left: 24%; }
-  .tree { right: -16cqw; height: 52%; bottom: 18%; }
-  .cast { left: 3%; bottom: 4%; height: min(30cqh, 56cqw); }
+  .tree { right: -30cqw; height: 46%; bottom: 20%; }
+  .cat      { left: 1%;  bottom: 2%;  height: 7cqh; }
+  .fox      { left: 3%;  bottom: 9%;  height: 13cqh; }
+  .bunny    { left: 30%; bottom: 14%; height: 12cqh; }
+  .bear     { left: 33%; bottom: 2%;  height: 12cqh; }
+  .hedgehog { left: 58%; bottom: 13%; height: 8cqh; }
+  .duck     { left: 74%; bottom: 13%; height: 8.5cqh; }
+  .mouse    { left: 64%; bottom: 2%;  height: 11cqh; }
+  .raccoon  { right: -4%; bottom: 4%; height: 7cqh; }
   .c3 { display: none; }
   .caption-box { top: 10px; left: 10px; }
 
