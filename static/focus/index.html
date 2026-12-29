@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#A9D4F5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Quiet Hour">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Quiet Hour</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/PatrickHand-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="app" id="app" data-state="setup">
+
+  <section class="panel" id="panel" aria-label="Quiet Hour timer">
+
+    <!-- ===== Sky: clouds and a breath of wind ===== -->
+    <div class="sky" aria-hidden="true">
+      <svg class="cloud c1" viewBox="0 0 200 90"><use href="#cloud-shape"/></svg>
+      <svg class="cloud c2" viewBox="0 0 200 90"><use href="#cloud-shape"/></svg>
+      <svg class="cloud c3" viewBox="0 0 200 90"><use href="#cloud-shape"/></svg>
+      <svg class="wind" viewBox="0 0 220 60">
+        <path d="M6 34 C 50 22 92 40 140 28 C 168 21 186 26 194 36 C 200 44 190 52 182 46"/>
+        <path d="M40 50 C 74 44 104 54 138 46"/>
+      </svg>
+    </div>
+
+    <!-- ===== Tree on the right, with Pebble the wren on its branch ===== -->
+    <div class="tree" aria-hidden="true">
+      <svg viewBox="0 0 280 460">
+        <path class="ink-fill" fill="#8A5A33" d="M146 462 C 150 404 144 334 148 262 L 178 262 C 175 334 172 402 184 462 Z"/>
+        <path class="ink-fill" fill="#8A5A33" d="M150 302 C 120 292 92 288 52 292 C 48 296 50 302 56 302 C 92 299 122 304 150 316 Z"/>
+        <path class="ink-line" d="M160 300 C 162 330 158 360 163 392 M170 420 C 171 436 168 446 172 456"/>
+        <g class="canopy">
+          <g fill="none" stroke="#1A1A1A" stroke-width="3">
+            <circle cx="164" cy="176" r="92"/>
+            <circle cx="96" cy="206" r="54"/>
+            <circle cx="232" cy="206" r="52"/>
+            <circle cx="126" cy="112" r="60"/>
+            <circle cx="202" cy="108" r="58"/>
+          </g>
+          <g fill="#7E8A17">
+            <circle cx="164" cy="176" r="90.5"/>
+            <circle cx="96" cy="206" r="52.5"/>
+            <circle cx="232" cy="206" r="50.5"/>
+            <circle cx="126" cy="112" r="58.5"/>
+            <circle cx="202" cy="108" r="56.5"/>
+          </g>
+          <g class="ink-line" stroke-width="2.5">
+            <path d="M110 140 l8 10 l8 -10 M190 150 l8 10 l8 -10 M150 212 l8 10 l8 -10 M216 222 l7 9 l7 -9 M96 216 l7 9 l7 -9 M170 90 l8 10 l8 -10"/>
+          </g>
+          <g class="shake s1"><ellipse cx="62" cy="214" rx="12" ry="7" fill="#9DAA1E" stroke="#1A1A1A" stroke-width="2.5" transform="rotate(-30 62 214)"/></g>
+          <g class="shake s2"><ellipse cx="272" cy="190" rx="11" ry="7" fill="#9DAA1E" stroke="#1A1A1A" stroke-width="2.5" transform="rotate(25 272 190)"/></g>
+          <g class="shake s3"><ellipse cx="150" cy="58" rx="11" ry="7" fill="#9DAA1E" stroke="#1A1A1A" stroke-width="2.5" transform="rotate(-10 150 58)"/></g>
+          <g class="shake s4"><ellipse cx="246" cy="120" rx="10" ry="6" fill="#9DAA1E" stroke="#1A1A1A" stroke-width="2.5" transform="rotate(40 246 120)"/></g>
+        </g>
+        <!-- Pebble -->
+        <g class="pebble">
+          <g class="pebble-body">
+            <path class="ink-fill" fill="#8C7B6B" d="M60 282 C 60 268 76 262 88 272 L 104 262 C 106 264 104 270 96 282 C 92 294 64 296 60 282 Z"/>
+            <path class="ink-fill" fill="#FFFDF7" stroke-width="2" d="M64 284 C 70 292 84 292 90 284 C 82 288 72 288 64 284 Z"/>
+            <path class="ink-fill" fill="#F2A03D" stroke-width="2" d="M61 275 L 51 278 L 61 281 Z"/>
+            <circle cx="68" cy="274" r="2.6" fill="#1A1A1A"/>
+            <g fill="#1A1A1A"><circle cx="80" cy="278" r="1.6"/><circle cx="85" cy="282" r="1.6"/><circle cx="78" cy="284" r="1.6"/></g>
+            <path class="ink-line" stroke-width="2.2" d="M72 292 L 71 298 M80 292 L 81 298"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ===== Ground: olive grass, inked edge, tufts added by script ===== -->
+    <div class="ground" aria-hidden="true">
+      <svg class="ground-fill" viewBox="0 0 1000 200" preserveAspectRatio="none">
+        <path fill="#9DAA1E" d="M0 26 C 120 14 240 32 360 22 C 480 12 600 30 720 20 C 840 12 920 26 1000 18 L1000 200 L0 200 Z"/>
+        <path fill="none" stroke="#1A1A1A" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linecap="round" d="M0 26 C 120 14 240 32 360 22 C 480 12 600 30 720 20 C 840 12 920 26 1000 18"/>
+      </svg>
+      <div class="tufts" id="tufts"></div>
+    </div>
+
+    <!-- ===== The cast: Mochi the pup and Plum the red bird ===== -->
+    <div class="cast" aria-hidden="true">
+      <svg viewBox="0 0 370 222">
+        <defs>
+          <pattern id="gingham" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="skewX(-14)">
+            <rect width="22" height="22" fill="#FFFDF7"/>
+            <rect width="11" height="22" fill="#F6CF3A" opacity=".6"/>
+            <rect width="22" height="11" fill="#F6CF3A" opacity=".6"/>
+          </pattern>
+        </defs>
+
+        <!-- picnic blanket -->
+        <path class="ink-fill" fill="url(#gingham)" d="M14 206 Q 180 213 352 208 L 328 172 Q 180 166 42 170 Z"/>
+
+        <g class="mochi">
+          <!-- curly tail -->
+          <g class="tail">
+            <path class="ink-line" stroke-width="3.5" d="M64 148 C 42 146 34 124 46 116 C 58 108 66 126 52 128 C 38 130 34 110 42 100"/>
+          </g>
+          <!-- back leg -->
+          <ellipse class="ink-fill" fill="#E3A857" cx="82" cy="186" rx="18" ry="10"/>
+          <!-- body -->
+          <g class="body">
+            <path class="ink-fill" fill="#E3A857" d="M62 156 C 60 128 86 116 122 116 L 202 114 C 238 114 248 144 246 164 C 244 186 224 190 198 190 L 100 192 C 72 192 62 178 62 156 Z"/>
+            <path fill="#FFFDF7" d="M150 189 C 162 176 200 174 222 188 Z"/>
+            <path class="ink-line" stroke-width="2.4" d="M150 189 C 162 177 200 175 222 188"/>
+          </g>
+          <!-- scarf tails (blow in the wind) -->
+          <g class="scarf-tails">
+            <path class="ink-fill" fill="#E8432E" d="M214 132 C 194 126 176 132 162 142 L 168 152 C 182 142 198 138 214 142 Z"/>
+            <path class="ink-fill" fill="#E8432E" d="M214 140 C 196 144 182 154 176 168 L 186 172 C 192 158 202 150 216 148 Z"/>
+            <path class="ink-line" stroke-width="2" d="M162 142 l-6 -2 M165 147 l-6 1 M168 152 l-5 3 M176 168 l-6 1 M181 170 l-3 5 M186 172 l0 6"/>
+          </g>
+          <!-- front paws -->
+          <ellipse class="ink-fill" fill="#E3A857" cx="242" cy="194" rx="16" ry="9"/>
+          <ellipse class="ink-fill" fill="#E3A857" cx="270" cy="196" rx="15" ry="9"/>
+
+          <!-- head -->
+          <g class="head">
+            <path class="ink-fill" fill="#E3A857" d="M222 78 L 226 34 L 250 68 Z"/>
+            <g class="ear-r">
+              <path class="ink-fill" fill="#E3A857" d="M266 66 L 282 34 L 298 72 Z"/>
+              <path class="ink-fill ear-flap" fill="#D4954A" d="M282 34 L 302 30 L 293 52 Z"/>
+            </g>
+            <path class="ink-fill" fill="#E3A857" d="M211 114 C 209 84 232 64 260 64 C 290 64 308 86 307 114 C 306 144 284 160 258 160 C 230 160 213 142 211 114 Z"/>
+            <!-- brown eye spot -->
+            <ellipse cx="244" cy="104" rx="15" ry="13" fill="#9A5B2E" transform="rotate(-12 244 104)"/>
+            <!-- muzzle -->
+            <path class="ink-fill" fill="#FFFDF7" d="M268 120 C 270 104 292 100 310 106 C 326 112 328 132 314 140 C 300 148 272 146 268 132 Z"/>
+            <ellipse cx="318" cy="112" rx="8.5" ry="6.5" fill="#1A1A1A"/>
+            <path class="ink-line" stroke-width="2.6" d="M296 138 Q 305 144 314 136"/>
+            <ellipse cx="276" cy="134" rx="8" ry="5" fill="#F28C7A" opacity=".55"/>
+            <g class="eyes">
+              <ellipse class="eye" cx="245" cy="104" rx="4.2" ry="5.4" fill="#1A1A1A"/>
+              <ellipse class="eye" cx="279" cy="100" rx="4.2" ry="5.4" fill="#1A1A1A"/>
+            </g>
+            <!-- scarf around neck -->
+            <path class="ink-fill" fill="#E8432E" d="M216 132 C 232 152 266 158 292 150 L 294 162 C 266 172 228 164 210 144 Z"/>
+            <path class="ink-line" stroke-width="2" d="M232 150 l-2 9 M246 155 l-1 9 M260 157 l0 9 M274 156 l1 9"/>
+          </g>
+        </g>
+
+        <!-- open book -->
+        <g class="book">
+          <path class="ink-fill" fill="#E8432E" d="M266 204 Q 312 196 358 204 L 356 198 Q 312 190 268 198 Z"/>
+          <path class="ink-fill" fill="#FFFDF7" d="M270 200 Q 292 190 314 198 L 316 176 Q 294 168 274 178 Z"/>
+          <path class="ink-fill" fill="#FFFDF7" d="M314 198 Q 334 190 356 198 L 354 176 Q 334 168 316 176 Z"/>
+          <path class="ink-line" stroke-width="1.6" d="M280 182 Q 294 177 308 182 M280 188 Q 294 183 308 188 M322 180 Q 334 176 346 180 M322 186 Q 334 182 346 186"/>
+        </g>
+
+        <!-- Plum, perched on the book -->
+        <g class="plum">
+          <g class="plum-body">
+            <path class="ink-fill" fill="#E8432E" d="M326 156 C 326 144 336 136 346 137 C 357 138 364 147 363 158 C 362 168 353 175 343 174 C 333 173 326 166 326 156 Z"/>
+            <path class="ink-fill" fill="#FFFDF7" stroke-width="2" d="M331 163 C 337 172 352 173 359 164 C 350 169 339 168 331 163 Z"/>
+            <path class="ink-fill" fill="#F2A03D" stroke-width="2" d="M327 150 L 316 153 L 327 157 Z"/>
+            <circle cx="334" cy="148" r="2.6" fill="#1A1A1A"/>
+            <path class="ink-line" stroke-width="2.4" d="M346 137 C 344 128 354 124 357 130 C 359 135 352 137 351 133"/>
+            <path class="plum-wing ink-line" stroke-width="2.4" d="M345 154 Q 356 151 358 160"/>
+            <path class="ink-line" stroke-width="2.2" d="M340 174 L 339 179 M348 174 L 349 179"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- a single leaf that drifts off the tree now and then -->
+    <svg class="leaf" viewBox="0 0 30 20" aria-hidden="true">
+      <path fill="#9DAA1E" stroke="#1A1A1A" stroke-width="2" d="M2 10 C 8 0 22 0 28 10 C 22 20 8 20 2 10 Z M2 10 L 28 10"/>
+    </svg>
+
+    <!-- ===== Top corners ===== -->
+    <div class="caption-box" aria-hidden="true">Quiet Hour</div>
+    <div class="top-tools">
+      <button class="tool" id="soundBtn" type="button" aria-pressed="true" title="Sound (chime at the end)">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path class="ink-fill" fill="#F6CF3A" d="M16 4 C 10 4 8 9 8 14 L 8 20 L 5 24 L 27 24 L 24 20 L 24 14 C 24 9 22 4 16 4 Z"/>
+          <path class="ink-line" d="M13 27 Q 16 30 19 27"/>
+          <path class="mute-slash ink-line" stroke-width="3" d="M4 4 L 28 28"/>
+        </svg>
+        <span class="sr-only" id="soundLabel">Sound on</span>
+      </button>
+      <button class="tool" id="fsBtn" type="button" title="Fullscreen (F)">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path class="ink-line" stroke-width="3" d="M5 12 L5 5 L12 5 M20 5 L27 5 L27 12 M27 20 L27 27 L20 27 M12 27 L5 27 L5 20"/>
+        </svg>
+        <span class="sr-only">Fullscreen</span>
+      </button>
+    </div>
+
+    <!-- ===== The speech balloon holding the timer ===== -->
+    <div class="balloon" id="balloon">
+      <div class="clock" id="clock" role="timer" aria-label="Time left">
+        <div class="unit unit-h">
+          <button class="step up" type="button" data-unit="h" data-dir="1" aria-label="Increase hours"><span></span></button>
+          <input id="inH" class="digit" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Hours" value="00">
+          <button class="step down" type="button" data-unit="h" data-dir="-1" aria-label="Decrease hours"><span></span></button>
+          <span class="unit-label" aria-hidden="true">hr</span>
+        </div>
+        <span class="colon colon-h" aria-hidden="true">:</span>
+        <div class="unit unit-m">
+          <button class="step up" type="button" data-unit="m" data-dir="1" aria-label="Increase minutes"><span></span></button>
+          <input id="inM" class="digit" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Minutes" value="30">
+          <button class="step down" type="button" data-unit="m" data-dir="-1" aria-label="Decrease minutes"><span></span></button>
+          <span class="unit-label" aria-hidden="true">min</span>
+        </div>
+        <span class="colon" aria-hidden="true">:</span>
+        <div class="unit unit-s">
+          <button class="step up" type="button" data-unit="s" data-dir="1" aria-label="Increase seconds"><span></span></button>
+          <input id="inS" class="digit" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Seconds" value="00">
+          <button class="step down" type="button" data-unit="s" data-dir="-1" aria-label="Decrease seconds"><span></span></button>
+          <span class="unit-label" aria-hidden="true">sec</span>
+        </div>
+      </div>
+
+      <svg class="progress" viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true">
+        <path class="track" pathLength="100" d="M4 8 C 60 3 120 11 180 6 S 262 4 296 8"/>
+        <path class="fill" id="progressFill" pathLength="100" d="M4 8 C 60 3 120 11 180 6 S 262 4 296 8"/>
+      </svg>
+
+      <div class="presets" id="presets" role="group" aria-label="Quick times">
+        <button type="button" class="chip" data-min="15">15</button>
+        <button type="button" class="chip" data-min="25">25</button>
+        <button type="button" class="chip" data-min="30">30</button>
+        <button type="button" class="chip" data-min="45">45</button>
+        <button type="button" class="chip" data-min="60">60</button>
+        <span class="chip-unit" aria-hidden="true">min</span>
+      </div>
+
+      <div class="done-msg" id="doneMsg">
+        <p class="done-title">That's a wrap.</p>
+        <p class="done-line" id="doneLine">30 minutes of quiet, done.</p>
+        <p class="done-line">Stretch, sip some water, look far away.</p>
+        <p class="done-away" id="doneAway" hidden>(It finished while you were away.)</p>
+        <p class="fin" aria-hidden="true">— fin —</p>
+      </div>
+
+      <p class="say" id="say">How long?</p>
+
+      <svg class="tail-svg" viewBox="0 0 70 60" aria-hidden="true">
+        <path fill="#FFFDF7" d="M14 0 L 52 0 C 40 20 28 40 6 56 C 18 36 22 18 14 0 Z"/>
+        <path fill="none" stroke="#1A1A1A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M14 2 C 22 18 18 36 6 56 C 28 40 40 20 52 2"/>
+      </svg>
+    </div>
+
+  </section>
+
+  <!-- ===== Buttons under the panel ===== -->
+  <div class="controls" id="controls">
+    <button class="btn primary" id="primaryBtn" type="button">Start</button>
+    <div class="secondary-slot">
+      <button class="btn secondary" id="secondaryBtn" type="button">Reset</button>
+      <div class="confirm" id="confirm" hidden>
+        <span class="confirm-q">Start over?</span>
+        <button class="btn secondary small" id="confirmYes" type="button">Yes, start over</button>
+        <button class="btn secondary small" id="confirmNo" type="button">Never mind</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="sr-only" id="live" aria-live="polite"></p>
+</main>
+
+<!-- shared drawing -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="cloud-shape">
+      <path fill="#FFFFFF" stroke="#1A1A1A" stroke-width="3" stroke-linejoin="round" d="M18 80 C 4 80 2 60 18 57 C 15 39 40 30 53 43 C 59 21 93 15 105 37 C 117 22 147 27 149 47 C 171 43 189 60 180 74 C 186 80 182 82 172 82 C 120 84 70 81 18 80 Z"/>
+      <path fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round" d="M60 60 C 66 54 74 54 80 60 M118 56 C 124 50 132 50 138 56"/>
+    </g>
+  </defs>
+</svg>
+
+<script src="app.js"></script>
+</body>
+</html>
