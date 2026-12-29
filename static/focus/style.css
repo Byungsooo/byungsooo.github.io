@@ -676,3 +676,32 @@ button { cursor: pointer; }
   .tool-acorn.bump, .pin.shake { animation: none !important; }
   .progress .fill { transition: none; }
 }
+
+/* ---------- sync box (History tab) ---------- */
+.sync-box {
+  margin-top: 12px; padding: 10px 12px;
+  background: #fff; border: 2.5px dashed var(--ink);
+  border-radius: 14px 10px 13px 11px / 11px 13px 10px 14px;
+  display: grid; gap: 8px;
+}
+.sync-head { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.sync-head b { font-weight: normal; font-size: 20px; }
+.sync-status { font-size: 16px; opacity: .85; }
+.sync-status.ok { color: #3E7A30; opacity: 1; }
+.sync-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.sync-code {
+  margin: 0; padding: 8px 10px; text-align: center;
+  font-size: 21px; letter-spacing: .06em; word-break: break-all;
+  background: #FFF8DA; border: 2px solid var(--ink); border-radius: 10px;
+  user-select: all;
+}
+.sync-label { font-size: 17px; }
+.sync-input {
+  width: 100%; min-height: 44px; padding: 4px 10px;
+  font: inherit; font-size: 19px; letter-spacing: .04em; text-transform: uppercase;
+  border: 2.5px solid var(--ink); border-radius: 10px; background: #fff;
+}
+.check.radio .box { border-radius: 50%; }
+.check.radio { font-size: 17px; min-height: 40px; }
+.check.radio input:checked + .box::after { width: 12px; height: 12px; margin: 0; border: 0; border-radius: 50%; background: #fff; transform: none; }
+.sync-msg { margin: 0; font-size: 16px; }

@@ -685,8 +685,15 @@
     if (!e.target.closest(".pal")) palSay.classList.remove("show");
   });
 
-  /* ---------------- acorns: earned by focusing, spent in the shop ---------------- */
-  var ACORN_KEY = "quietHour.acorns.v1";
+  /* ---------------- acorns: earned by focusing, spent in the shop ----------------
+     Offline first. Every change is an event with its own id and the time it happened,
+     saved on this device right away. When sync is on, events this device made are
+     uploaded whenever there is internet (even weeks later) and events from the other
+     devices are pulled down. The balance and coupons are always recomputed from the
+     events, so merging two devices never loses or double-counts anything. */
+  var OLD_KEY = "quietHour.acorns.v1";   // the wallet before sync; kept untouched as a backup
+  var ACORN_KEY = "quietHour.wallet.v2";
+  var SYNC_URL = (function () { try { return localStorage.getItem("quietHour.syncUrl") || ""; } catch (e) { return ""; } })() || "https://quiet-hour-sync.root-matter-worker.workers.dev";
   var ACORN_MS = 15 * 60 * 1000;          // one acorn for every 15 minutes of running timer
   var ITEMS = [
     { id: "lunch",   name: "Lunchbox Pick", desc: "You choose what goes in your lunchbox.", cost: 8,  img: "img/s-lunch.webp" },
@@ -696,46 +703,123 @@
   function itemById(id) { return ITEMS.filter(function (i) { return i.id === id; })[0] || { id: id, name: id, img: "img/acorn.webp", cost: 0 }; }
   var EARN_LINES = ["An acorn! Keep going.", "Fifteen minutes. One acorn.", "Acorn earned. Quietly proud.", "Another acorn for the pouch."];
 
-  function blankWallet() { return { bal: 0, bankMs: 0, totalMs: 0, earned: 0, creditedTo: 0, coupons: [], log: [], pin: "", salt: "" }; }
-  function readWallet() {
-    var w = blankWallet();
-    try {
-      var d = JSON.parse(localStorage.getItem(ACORN_KEY) || "{}");
-      Object.keys(w).forEach(function (k) { if (d[k] !== undefined && typeof d[k] === typeof w[k]) w[k] = d[k]; });
-    } catch (e) {}
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+  function blankStore() {
+    return { v: 2, dev: newId(), events: [], pending: [], fam: "", cursor: 0, lastSync: 0, lastErr: "", bankMs: 0, totalMs: 0, creditedTo: 0 };
+  }
+
+  // One-time move from the first version: every acorn, coupon and the PIN become events.
+  function migrateV1(st) {
+    var d;
+    try { d = JSON.parse(localStorage.getItem(OLD_KEY) || "null"); } catch (e) { d = null; }
+    if (!d || typeof d !== "object") return st;
+    var now = Date.now(), ev = [], seen = {};
+    function add(e) { if (!seen[e.id]) { seen[e.id] = 1; e.d = st.dev; ev.push(e); } }
+    (Array.isArray(d.log) ? d.log : []).forEach(function (e, i) {
+      if (!e || typeof e.t !== "number") return;
+      if (e.k === "earn") add({ id: "m1e" + e.t.toString(36) + "x" + i, t: e.t, k: "earn", n: e.n || 1 });
+      else if (e.k === "buy" && e.c) add({ id: "m1b" + e.c, t: e.t, k: "buy", n: e.n, item: e.item, c: e.c });
+      else if (e.k === "use" && e.c) add({ id: "m1u" + e.c, t: e.t, k: "use", item: e.item, c: e.c });
+      else if (e.k === "refund" && e.c) add({ id: "m1r" + e.c, t: e.t, k: "refund", n: e.n, item: e.item, c: e.c });
+    });
+    (Array.isArray(d.coupons) ? d.coupons : []).forEach(function (c) {   // coupons whose log lines were trimmed
+      if (!c || !c.id) return;
+      add({ id: "m1b" + c.id, t: c.at || now, k: "buy", n: -(c.cost || 0), item: c.item, c: c.id });
+      if (c.usedAt) add({ id: "m1u" + c.id, t: c.usedAt, k: "use", item: c.item, c: c.id });
+    });
+    if (d.pin && d.salt) add({ id: "m1p" + d.salt, t: now, k: "pin", pin: d.pin, salt: d.salt });
+    st.events = ev;
+    var bal = derive(st).bal, want = typeof d.bal === "number" ? d.bal : bal;
+    var first = ev.reduce(function (m, e) { return Math.min(m, e.t); }, now);
+    if (want !== bal) add({ id: "m1a" + now.toString(36), t: first - 1, k: "adjust", n: want - bal });   // keep the balance exactly
+    st.pending = ev.map(function (e) { return e.id; });
+    if (typeof d.bankMs === "number") st.bankMs = d.bankMs;
+    if (typeof d.totalMs === "number") st.totalMs = d.totalMs;
+    if (typeof d.creditedTo === "number") st.creditedTo = d.creditedTo;
+    return st;
+  }
+
+  function readStore() {
+    var st = null;
+    try { st = JSON.parse(localStorage.getItem(ACORN_KEY) || "null"); } catch (e) { st = null; }
+    if (!st || st.v !== 2 || !Array.isArray(st.events)) {
+      st = migrateV1(blankStore());
+      writeStore(st);
+    }
+    var b = blankStore();
+    Object.keys(b).forEach(function (k) { if (st[k] === undefined || typeof st[k] !== typeof b[k]) st[k] = b[k]; });
+    return st;
+  }
+  function writeStore(st) { try { localStorage.setItem(ACORN_KEY, JSON.stringify(st)); } catch (e) {} }
+
+  // The whole wallet, computed from the events.
+  function derive(st) {
+    var evs = st.events.slice().sort(function (a, b) { return a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+    var w = { bal: 0, earned: 0, coupons: [], log: [], pin: "", salt: "", pinT: 0 };
+    var cp = {};
+    evs.forEach(function (e) {
+      var n = e.n || 0, c = e.c && cp[e.c];
+      if (e.k === "earn") { w.bal += n; w.earned += n; w.log.push(e); }
+      else if (e.k === "adjust") { w.bal += n; if (n) w.log.push(e); }
+      else if (e.k === "buy") {
+        if (cp[e.c]) return;
+        cp[e.c] = { id: e.c, item: e.item, cost: -n, at: e.t, usedAt: 0, refunded: false };
+        w.bal += n; w.log.push(e);
+      } else if (e.k === "use") {
+        if (!c || c.usedAt) return;
+        if (c.refunded) { c.refunded = false; w.bal -= c.cost; w.log = w.log.filter(function (x) { return !(x.k === "refund" && x.c === e.c); }); }
+        c.usedAt = e.t; w.log.push(e);   // a coupon used on one device beats a give-back on another
+      } else if (e.k === "refund") {
+        if (!c || c.usedAt || c.refunded) return;
+        c.refunded = true; w.bal += c.cost; w.log.push(e);
+      } else if (e.k === "pin") {
+        if (e.t >= w.pinT) { w.pin = e.pin; w.salt = e.salt; w.pinT = e.t; }
+      }
+    });
+    Object.keys(cp).forEach(function (k) { if (!cp[k].refunded) w.coupons.push(cp[k]); });
+    w.coupons.sort(function (a, b) { return a.at - b.at; });
+    w.bankMs = st.bankMs; w.totalMs = st.totalMs; w.creditedTo = st.creditedTo;
+    w.fam = st.fam; w.pending = st.pending.length; w.lastSync = st.lastSync; w.lastErr = st.lastErr;
     return w;
   }
-  var W = readWallet();
+
+  var ST = readStore();
+  var W = derive(ST);
+  function readWallet() { ST = readStore(); W = derive(ST); return W; }
+
   // Every change re-reads storage first, so two open tabs can't count the same minutes twice.
-  function updateWallet(fn) {
-    W = readWallet();
-    var r = fn(W);
-    if (W.log.length > 1500) W.log = W.log.slice(-1500);
-    try { localStorage.setItem(ACORN_KEY, JSON.stringify(W)); } catch (e) {}
+  function updateStore(fn) {
+    ST = readStore();
+    var r = fn(ST);
+    writeStore(ST);
+    W = derive(ST);
     renderAcorns();
     return r;
   }
+  function addEvents(st, list) {
+    list.forEach(function (e) { e.id = e.id || newId(); e.d = st.dev; st.events.push(e); st.pending.push(e.id); });
+    syncSoon(1500);
+  }
   if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist().catch(function () {}); } catch (e) {} }
 
-  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-
   // The timer calls these. Only time while the timer is actually running counts.
-  function acornSegmentStart() { updateWallet(function (w) { w.creditedTo = Date.now(); }); }
+  function acornSegmentStart() { updateStore(function (st) { st.creditedTo = Date.now(); }); }
   function creditFocus(upTo) {
-    var got = updateWallet(function (w) {
-      if (!w.creditedTo) { w.creditedTo = upTo; return 0; }
-      var d = Math.min(upTo - w.creditedTo, S.durationMs || 0);
-      if (!(d > 0)) { if (upTo > w.creditedTo) w.creditedTo = upTo; return 0; }
-      var from = w.creditedTo, n = 0;
-      w.creditedTo = upTo;
-      w.totalMs += d;
-      var need = ACORN_MS - w.bankMs;
-      w.bankMs += d;
-      while (w.bankMs >= ACORN_MS) {
-        w.bankMs -= ACORN_MS; w.bal++; w.earned++; n++;
-        w.log.push({ t: Math.round(from + need), k: "earn", n: 1 });
+    var got = updateStore(function (st) {
+      if (!st.creditedTo) { st.creditedTo = upTo; return 0; }
+      var d = Math.min(upTo - st.creditedTo, S.durationMs || 0);
+      if (!(d > 0)) { if (upTo > st.creditedTo) st.creditedTo = upTo; return 0; }
+      var from = st.creditedTo, n = 0, ev = [];
+      st.creditedTo = upTo;
+      st.totalMs += d;
+      var need = ACORN_MS - st.bankMs;
+      st.bankMs += d;
+      while (st.bankMs >= ACORN_MS) {
+        st.bankMs -= ACORN_MS; n++;
+        ev.push({ t: Math.round(from + need), k: "earn", n: 1 });
         need += ACORN_MS;
       }
+      if (ev.length) addEvents(st, ev);
       return n;
     });
     if (got) acornEarned(got);
@@ -759,6 +843,105 @@
     lastCredit = now;
     creditFocus(Math.min(now, S.endAt));
   }
+
+  /* ---- sync with the family's other devices ---- */
+  var syncing = false, syncTimer = 0, retryMs = 0;
+  var CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  function makeCode() {
+    var a = new Uint8Array(20), s = "";
+    crypto.getRandomValues(a);
+    for (var i = 0; i < 20; i++) { s += CODE_CHARS[a[i] % 32]; if (i % 4 === 3 && i < 19) s += "-"; }
+    return "QH-" + s;
+  }
+  function normCode(v) {
+    var s = String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (s.length === 22 && s.slice(0, 2) === "QH") s = s.slice(2);
+    if (s.length !== 20 || /[^A-Z2-9]/.test(s)) return "";
+    return "QH-" + s.match(/.{4}/g).join("-");
+  }
+  function api(path, code, body) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    return fetch(SYNC_URL + path, {
+      method: "POST", mode: "cors", cache: "no-store",
+      headers: { "Authorization": "Bearer " + code, "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}), signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      clearTimeout(to);
+      return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; });
+    }, function (e) { clearTimeout(to); throw e; });
+  }
+  function syncSoon(ms) {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncNow, ms || 0);
+  }
+  // Push what this device made, pull what it missed; repeat until both are caught up.
+  function syncNow() {
+    clearTimeout(syncTimer);
+    var st = readStore();
+    if (!st.fam || syncing) return Promise.resolve();
+    syncing = true;
+    var have = {};
+    st.events.forEach(function (e) { have[e.id] = e; });
+    var batch = st.pending.slice(0, 500).map(function (id) { return have[id]; }).filter(Boolean);
+    var fam = st.fam;
+    return api("/sync", fam, { events: batch, after: st.cursor }).then(function (r) {
+      syncing = false;
+      if (r._status === 404 || r._status === 401) {
+        updateStore(function (s) { s.lastErr = "This family code isn't known to the sync server."; });
+        return;
+      }
+      if (r._status !== 200) throw new Error("HTTP " + r._status);
+      var again = false;
+      updateStore(function (s) {
+        if (s.fam !== fam) return;
+        var sent = {};
+        batch.forEach(function (e) { sent[e.id] = 1; });
+        s.pending = s.pending.filter(function (id) { return !sent[id]; });
+        var mine = {};
+        s.events.forEach(function (e) { mine[e.id] = 1; });
+        (r.events || []).forEach(function (e) { if (e && e.id && !mine[e.id]) { s.events.push(e); mine[e.id] = 1; } });
+        if (typeof r.seq === "number") s.cursor = r.seq;
+        s.lastSync = Date.now(); s.lastErr = "";
+        again = r.more || s.pending.length > 0;
+      });
+      retryMs = 0;
+      if (again) syncSoon(50);
+    }).catch(function () {
+      syncing = false;
+      // offline or the server is unreachable: keep everything, try again later
+      updateStore(function (s) { s.lastErr = "offline"; });
+      retryMs = Math.min(retryMs ? retryMs * 2 : 30000, 10 * 60000);
+      syncSoon(retryMs);
+    });
+  }
+  window.addEventListener("online", function () { retryMs = 0; syncSoon(500); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") syncSoon(800); });
+  setInterval(function () { if (document.visibilityState === "visible" && !syncing) syncNow(); }, 2 * 60000);
+
+  function startFamily(done) {
+    var code = makeCode();
+    return api("/create", code, {}).then(function (r) {
+      if (r._status !== 200) throw new Error("HTTP " + r._status);
+      updateStore(function (s) { s.fam = code; s.cursor = 0; s.pending = s.events.map(function (e) { return e.id; }); s.lastErr = ""; });
+      return syncNow().then(function () { done(null, code); });
+    }).catch(function () { done("Couldn't reach the sync server. Connect to the internet and try again."); });
+  }
+  function joinFamily(code, keepMine, done) {
+    // check the code first, without sending anything
+    return api("/sync", code, { events: [], after: 0 }).then(function (r) {
+      if (r._status === 404 || r._status === 401) return done("That code wasn't found. Check it and try again.");
+      if (r._status !== 200) throw new Error("HTTP " + r._status);
+      updateStore(function (s) {
+        try { localStorage.setItem(ACORN_KEY + ".before-join", JSON.stringify(s)); } catch (e) {}
+        if (!keepMine) { s.events = []; s.pending = []; }
+        else s.pending = s.events.map(function (e) { return e.id; });
+        s.fam = code; s.cursor = 0; s.lastErr = "";
+      });
+      return syncNow().then(function () { done(null); });
+    }).catch(function () { done("Couldn't reach the sync server. Connect to the internet and try again."); });
+  }
+  function leaveFamily() { updateStore(function (s) { s.fam = ""; s.cursor = 0; s.lastErr = ""; }); }
 
   /* ---- shop UI ---- */
   var acornBtn = $("acornBtn"), acornCount = $("acornCount"), acornLabel = $("acornLabel"), acornFly = $("acornFly");
@@ -799,6 +982,7 @@
     var p = panels[tabIdx];
     p.textContent = "";
     if (tabIdx === 0) renderShop(p); else if (tabIdx === 1) renderCoupons(p); else renderHistory(p);
+    if (tabIdx === 2 && (syncUi || syncMsg)) { var sb = p.querySelector(".sync-box"); if (sb && sb.scrollIntoView) sb.scrollIntoView({ block: "nearest" }); }
   }
 
   function renderShop(p) {
@@ -839,12 +1023,9 @@
   }
 
   function buy(it) {
-    var ok = updateWallet(function (w) {
-      if (w.bal < it.cost) return false;
-      w.bal -= it.cost;
-      var c = { id: newId(), item: it.id, cost: it.cost, at: Date.now(), usedAt: 0 };
-      w.coupons.push(c);
-      w.log.push({ t: c.at, k: "buy", n: -it.cost, item: it.id, c: c.id });
+    var ok = updateStore(function (st) {
+      if (derive(st).bal < it.cost) return false;
+      addEvents(st, [{ t: Date.now(), k: "buy", n: -it.cost, item: it.id, c: newId() }]);
       return true;
     });
     askBuy = "";
@@ -926,23 +1107,21 @@
   function useCoupon(id) {
     if (!(kidOk[id] && parentOk[id])) return;
     var name = "";
-    updateWallet(function (w) {
-      var c = w.coupons.filter(function (x) { return x.id === id; })[0];
+    updateStore(function (st) {
+      var c = derive(st).coupons.filter(function (x) { return x.id === id; })[0];
       if (!c || c.usedAt) return;
-      c.usedAt = Date.now(); name = itemById(c.item).name;
-      w.log.push({ t: c.usedAt, k: "use", n: 0, item: c.item, c: c.id });
+      name = itemById(c.item).name;
+      addEvents(st, [{ t: Date.now(), k: "use", item: c.item, c: c.id }]);
     });
     useOpen = ""; delete kidOk[id]; delete parentOk[id];
     renderPanel();
     if (name) { announce(name + " used. Enjoy!"); speak("Enjoy your " + name + "!", 5000); }
   }
   function refund(id) {
-    updateWallet(function (w) {
-      var c = w.coupons.filter(function (x) { return x.id === id; })[0];
+    updateStore(function (st) {
+      var c = derive(st).coupons.filter(function (x) { return x.id === id; })[0];
       if (!c || c.usedAt) return;
-      w.coupons = w.coupons.filter(function (x) { return x.id !== id; });
-      w.bal += c.cost;
-      w.log.push({ t: Date.now(), k: "refund", n: c.cost, item: c.item, c: c.id });
+      addEvents(st, [{ t: Date.now(), k: "refund", n: c.cost, item: c.item, c: c.id }]);
     });
     useOpen = ""; renderPanel();
     announce("Coupon given back. Acorns returned.");
@@ -957,7 +1136,7 @@
     var ul = el("ul", "h-list");
     var rows = W.log.slice().reverse(), shown = 0;
     for (var i = 0; i < rows.length && shown < 300; i++) {
-      var e = rows[i], li = el("li", "h-row " + e.k), it = e.item ? itemById(e.item) : null;
+      var e = rows[i], li = el("li", "h-row " + e.k), it = e.item ? itemById(e.item) : { img: "img/acorn.webp" };
       // Earnings close together are shown as one line ("+3 acorns").
       if (e.k === "earn") {
         var n = 1, first = e;
@@ -968,7 +1147,7 @@
         li.appendChild(el("span", "h-t", n > 1 ? when(first.t).replace(/^(Today|Yesterday) /, "$1 ") + " – " + new Date(e.t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : when(e.t)));
       } else {
         li.appendChild(icon(it.img, "mini"));
-        var what = e.k === "buy" ? "Got a " + it.name + " coupon" : e.k === "use" ? "Used " + it.name + " (you + parent)" : "Gave back " + it.name;
+        var what = e.k === "adjust" ? "Carried over" : e.k === "buy" ? "Got a " + it.name + " coupon" : e.k === "use" ? "Used " + it.name + " (you + parent)" : "Gave back " + it.name;
         li.appendChild(el("span", "h-what", what));
         li.appendChild(el("span", "h-n " + (e.n > 0 ? "plus" : e.n < 0 ? "minus" : "zero"), e.n > 0 ? "+" + e.n : e.n < 0 ? String(e.n).replace("-", "−") : "✓"));
         li.appendChild(el("span", "h-t", when(e.t)));
@@ -980,8 +1159,108 @@
     var chg = el("button", "s-btn small", W.pin ? "Change parent PIN" : "Set parent PIN"); chg.type = "button";
     chg.addEventListener("click", changePin);
     foot.appendChild(chg);
-    foot.appendChild(el("span", "s-foot", "Saved on this device only."));
     p.appendChild(foot);
+    p.appendChild(syncBox());
+  }
+
+  /* ---- the Sync box at the bottom of History ---- */
+  var syncUi = "", syncMsg = "", shownCode = "", joinDraft = "", joinKeep = true;
+  function ago(t) {
+    var s = Math.round((Date.now() - t) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " hr ago";
+    return when(t);
+  }
+  function syncStatus() {
+    if (!W.fam) return "Off. Acorns are saved on this device only.";
+    if (W.lastErr && W.lastErr !== "offline") return W.lastErr;
+    if (W.pending) return (W.lastErr === "offline" ? "Offline: " : "Syncing: ") + W.pending + (W.pending === 1 ? " change" : " changes") + " waiting to upload.";
+    if (!W.lastSync) return "Connecting…";
+    return "On. Synced " + ago(W.lastSync) + (W.lastErr === "offline" ? " (offline now)" : "") + ".";
+  }
+  function sBtn(label, cls, fn) { var b = el("button", "s-btn small" + (cls ? " " + cls : ""), label); b.type = "button"; b.addEventListener("click", fn); return b; }
+  function syncBox() {
+    var box = el("div", "sync-box");
+    var head = el("p", "sync-head");
+    head.appendChild(el("b", "", "Sync between devices"));
+    head.appendChild(el("span", "sync-status" + (W.fam && !W.pending && !W.lastErr ? " ok" : ""), syncStatus()));
+    box.appendChild(head);
+    var row = el("div", "sync-row");
+    if (syncUi === "busy") {
+      row.appendChild(el("span", "s-foot", "One moment…"));
+    } else if (syncUi === "code") {
+      box.appendChild(el("p", "s-foot", "Family code. Type it on the other device under Join with a code, or open the join link there. Keep it private: anyone with it can change the acorns."));
+      var code = el("p", "sync-code", shownCode); box.appendChild(code);
+      var link = location.origin + location.pathname + "#join=" + shownCode;
+      row.appendChild(sBtn("Copy code", "go", function (e) { copyText(shownCode, e.target); }));
+      row.appendChild(sBtn("Copy join link", "", function (e) { copyText(link, e.target); }));
+      row.appendChild(sBtn("Done", "", function () { syncUi = ""; shownCode = ""; renderPanel(); }));
+    } else if (syncUi === "join") {
+      var lab = el("label", "sync-label", "Family code from the other device");
+      var inp = el("input", "sync-input"); inp.type = "text"; inp.id = "joinCode"; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.placeholder = "QH-XXXX-XXXX-XXXX-XXXX-XXXX"; inp.value = joinDraft;
+      inp.addEventListener("input", function () { joinDraft = inp.value; });
+      lab.htmlFor = "joinCode";
+      box.appendChild(lab); box.appendChild(inp);
+      var o1 = radioRow("keepMine", "Add this device's acorns to the shared wallet", joinKeep, function () { joinKeep = true; });
+      var o2 = radioRow("keepMine", "Use the shared wallet only (drop this device's acorns)", !joinKeep, function () { joinKeep = false; });
+      box.appendChild(o1); box.appendChild(o2);
+      row.appendChild(sBtn("Join", "go", function () {
+        var c = normCode(joinDraft);
+        if (!c) { syncMsg = "That doesn't look like a family code (QH- and 20 letters or digits)."; renderPanel(); return; }
+        syncUi = "busy"; syncMsg = ""; renderPanel();
+        joinFamily(c, joinKeep, function (err) {
+          syncUi = err ? "join" : ""; syncMsg = err || "Joined. This device now shares the family wallet.";
+          if (!err) joinDraft = "";
+          renderPanel();
+        });
+      }));
+      row.appendChild(sBtn("Cancel", "", function () { syncUi = ""; syncMsg = ""; renderPanel(); }));
+    } else if (!W.fam) {
+      row.appendChild(sBtn("Turn on sync", "go", function () {
+        askPin(function () {
+          syncUi = "busy"; syncMsg = ""; renderPanel();
+          startFamily(function (err, code) {
+            if (err) { syncUi = ""; syncMsg = err; } else { syncUi = "code"; shownCode = code; syncMsg = ""; }
+            renderPanel();
+          });
+        }, function () { focusIn(".sync-row .s-btn"); }, "A parent types the PIN to turn on sync.");
+      }));
+      row.appendChild(sBtn("Join with a code", "", function () { syncUi = "join"; syncMsg = ""; renderPanel(); focusIn("#joinCode"); }));
+    } else {
+      row.appendChild(sBtn("Sync now", "go", function () { retryMs = 0; syncNow().then(renderPanel); }));
+      row.appendChild(sBtn("Show family code", "", function () {
+        askPin(function () { syncUi = "code"; shownCode = readStore().fam; renderPanel(); }, function () {}, "A parent types the PIN to see the family code.");
+      }));
+      row.appendChild(sBtn("Stop syncing", "", function () {
+        askPin(function () { leaveFamily(); syncMsg = "Sync is off on this device. Its acorns stay here."; renderPanel(); }, function () {}, "A parent types the PIN to stop syncing.");
+      }));
+    }
+    box.appendChild(row);
+    if (syncMsg) box.appendChild(el("p", "sync-msg", syncMsg));
+    return box;
+  }
+  function radioRow(name, label, on, fn) {
+    var row = el("label", "check radio");
+    var input = el("input"); input.type = "radio"; input.name = name; input.checked = !!on;
+    input.addEventListener("change", fn);
+    row.appendChild(input); row.appendChild(el("span", "box")); row.appendChild(el("span", "", label));
+    return row;
+  }
+  function copyText(text, btn) {
+    var ok = function () { var t = btn.textContent; btn.textContent = "Copied!"; setTimeout(function () { btn.textContent = t; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, function () {});
+    else { var ta = el("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) {} ta.remove(); }
+  }
+  // A join link (…/focus/#join=QH-…) opens the shop at History with the code filled in.
+  function checkJoinLink() {
+    var m = /[#&]join=([A-Za-z0-9-]+)/.exec(location.hash);
+    if (!m) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    joinDraft = m[1]; syncUi = readStore().fam ? "" : "join";
+    if (readStore().fam) syncMsg = "This device already syncs. Stop syncing first to join another family.";
+    tabIdx = 2; openShop();
   }
 
   function focusIn(sel) { setTimeout(function () { var x = shopPop.querySelector(sel); if (x) x.focus(); }, 0); }
@@ -1027,7 +1306,7 @@
     e.stopPropagation(); // keep Space/R/F from driving the timer while the shop is open
   });
   document.addEventListener("click", function () { if (!shopPop.hidden) closeShop(false); });
-  window.addEventListener("storage", function (e) { if (e.key === ACORN_KEY) { W = readWallet(); renderAcorns(); } });
+  window.addEventListener("storage", function (e) { if (e.key === ACORN_KEY) { readWallet(); renderAcorns(); } });
 
   /* ---- parent PIN (4 digits, stored hashed on this device) ---- */
   var pinBox = $("pinBox"), pinTitle = $("pinTitle"), pinSub = $("pinSub"), pinErr = $("pinErr");
@@ -1083,7 +1362,7 @@
         if (second !== first) { pinWrong("Those didn't match. Start again."); setTimeout(function () { newPin(title, done, onCancel); }, 900); return; }
         var salt = newId();
         hashPin(first, salt).then(function (h) {
-          updateWallet(function (w) { w.pin = h; w.salt = salt; });
+          updateStore(function (st) { addEvents(st, [{ t: Date.now(), k: "pin", pin: h, salt: salt }]); });
           hidePin(false);
           announce("Parent PIN saved.");
           done();
@@ -1105,9 +1384,9 @@
       });
     }, onCancel);
   }
-  function askPin(ok, onCancel) {
+  function askPin(ok, onCancel, sub) {
     if (!readWallet().pin) newPin("Set a parent PIN", ok, onCancel);
-    else checkPin("Parent PIN", "A parent types the PIN to OK this coupon.", ok, onCancel);
+    else checkPin("Parent PIN", sub || "A parent types the PIN to OK this coupon.", ok, onCancel);
   }
   function changePin() {
     var back = function () { focusIn(".h-foot .s-btn"); };
@@ -1117,6 +1396,9 @@
   }
 
   renderAcorns();
+  syncSoon(1500);
+  window.addEventListener("hashchange", checkJoinLink);
+  setTimeout(checkJoinLink, 0);
 
   /* ---------------- boot ---------------- */
   load();

@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS families (fam TEXT PRIMARY KEY, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS events (
+  seq  INTEGER PRIMARY KEY AUTOINCREMENT,
+  fam  TEXT NOT NULL,
+  id   TEXT NOT NULL,
+  t    INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  UNIQUE (fam, id)
+);
+CREATE INDEX IF NOT EXISTS events_fam_seq ON events (fam, seq);

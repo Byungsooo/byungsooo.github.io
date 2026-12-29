@@ -1,0 +1,8 @@
+name = "quiet-hour-sync"
+main = "src/index.js"
+compatibility_date = "2026-05-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "quiet-hour"
+database_id = "b4fabc81-f91a-4fc5-85cd-7ec6f596e0a7"
