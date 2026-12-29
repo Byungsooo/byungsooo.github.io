@@ -1,5 +1,5 @@
 /* Quiet Hour service worker: keeps the whole page available offline. */
-var CACHE = "quiet-hour-v4";
+var CACHE = "quiet-hour-v6";
 /* Music is big, so it lives in its own cache that survives app updates. */
 var MUSIC = "quiet-hour-music-v1";
 var ASSETS = [
@@ -31,7 +31,20 @@ var ASSETS = [
   "./img/musicbox.webp",
   "./img/m-lofi.webp",
   "./img/m-piano.webp",
-  "./img/m-guitar.webp"
+  "./img/m-guitar.webp",
+  "./img/m-harp.webp",
+  "./img/m-strings.webp",
+  "./img/m-jazz.webp",
+  "./img/m-ambient.webp",
+  "./img/m-flute.webp",
+  "./img/m-kalimba.webp",
+  "./img/m-celesta.webp",
+  "./img/m-synth.webp",
+  "./img/m-bamboo.webp",
+  "./img/acorn.webp",
+  "./img/s-lunch.webp",
+  "./img/s-kitchen.webp",
+  "./img/s-cash.webp"
 ];
 
 self.addEventListener("install", function (e) {

@@ -51,6 +51,41 @@
       <img class="pal raccoon" data-pal="raccoon" role="button" aria-label="Raccoon: tap for a word of encouragement"  src="img/raccoon.webp" alt="">
     </div>
 
+    <!-- acorns: wallet, shop, coupons, history -->
+    <div class="music-pop shop-pop" id="shopPop" role="dialog" aria-labelledby="shopTitle" hidden>
+      <div class="music-head">
+        <h2 id="shopTitle"><img src="img/acorn.webp" alt=""><span><b id="shopBal">0</b> <span id="shopBalWord">acorns</span></span></h2>
+        <button class="music-close" id="shopClose" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="next-acorn" aria-hidden="true"><span class="na-bar"><i id="naFill"></i></span></div>
+      <p class="shop-next" id="shopNext">Every 15 minutes of focus grows one acorn.</p>
+      <div class="tabs" role="tablist" aria-label="Acorns">
+        <button type="button" role="tab" class="tab" id="tabShop" aria-controls="pnShop" aria-selected="true">Shop</button>
+        <button type="button" role="tab" class="tab" id="tabCoupons" aria-controls="pnCoupons" aria-selected="false" tabindex="-1">My coupons <span class="tab-n" id="couponN"></span></button>
+        <button type="button" role="tab" class="tab" id="tabHistory" aria-controls="pnHistory" aria-selected="false" tabindex="-1">History</button>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="pnShop" aria-labelledby="tabShop"></div>
+      <div class="tabpanel" role="tabpanel" id="pnCoupons" aria-labelledby="tabCoupons" hidden></div>
+      <div class="tabpanel" role="tabpanel" id="pnHistory" aria-labelledby="tabHistory" hidden></div>
+
+      <!-- parent PIN pad -->
+      <div class="pin" id="pinBox" role="group" aria-labelledby="pinTitle" hidden>
+        <p class="pin-title" id="pinTitle">Parent PIN</p>
+        <p class="pin-sub" id="pinSub"></p>
+        <div class="pin-dots" id="pinDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <p class="pin-err" id="pinErr" aria-live="assertive"></p>
+        <div class="pin-pad" id="pinPad">
+          <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+          <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+          <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+          <button type="button" data-k="cancel" class="pin-fn">Cancel</button><button type="button" data-k="0">0</button><button type="button" data-k="back" class="pin-fn" aria-label="Delete">&#9003;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- a little acorn that pops out when one is earned -->
+    <div class="acorn-fly" id="acornFly" aria-hidden="true"><img src="img/acorn.webp" alt=""><span>+1</span></div>
+
     <!-- focus music picker -->
     <div class="music-pop" id="musicPop" role="dialog" aria-labelledby="musicTitle" hidden>
       <div class="music-head">
@@ -64,6 +99,24 @@
           <img src="img/m-piano.webp" alt=""><span class="t-text"><span class="t-name">Meadow Piano</span><span class="t-desc">Gentle piano, sunny and calm</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
         <li><button type="button" class="track" role="radio" aria-checked="false" data-track="guitar">
           <img src="img/m-guitar.webp" alt=""><span class="t-text"><span class="t-name">Picnic Guitar</span><span class="t-desc">Warm acoustic guitar under a tree</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="harp">
+          <img src="img/m-harp.webp" alt=""><span class="t-text"><span class="t-name">Starlit Harp</span><span class="t-desc">Soft harp under a night sky</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="strings">
+          <img src="img/m-strings.webp" alt=""><span class="t-text"><span class="t-name">Library Strings</span><span class="t-desc">Slow, warm string quartet</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="jazz">
+          <img src="img/m-jazz.webp" alt=""><span class="t-text"><span class="t-name">Café Jazz</span><span class="t-desc">Brushed drums and mellow keys</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="ambient">
+          <img src="img/m-ambient.webp" alt=""><span class="t-text"><span class="t-name">Cloud Drift</span><span class="t-desc">Floating pads, no beat</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="flute">
+          <img src="img/m-flute.webp" alt=""><span class="t-text"><span class="t-name">Forest Flute</span><span class="t-desc">Wooden flute by a brook</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="kalimba">
+          <img src="img/m-kalimba.webp" alt=""><span class="t-text"><span class="t-name">Kalimba Garden</span><span class="t-desc">Bright, gentle plinks</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="celesta">
+          <img src="img/m-celesta.webp" alt=""><span class="t-text"><span class="t-name">Snow Globe</span><span class="t-desc">Twinkly winter lullaby</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="synth">
+          <img src="img/m-synth.webp" alt=""><span class="t-text"><span class="t-name">Night Drive</span><span class="t-desc">Mellow retro synths</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
+        <li><button type="button" class="track" role="radio" aria-checked="false" data-track="bamboo">
+          <img src="img/m-bamboo.webp" alt=""><span class="t-text"><span class="t-name">Tea Garden</span><span class="t-desc">Zither, bamboo flute and water</span></span><span class="t-eq" aria-hidden="true"><i></i><i></i><i></i></span></button></li>
         <li><button type="button" class="track track-off" role="radio" aria-checked="true" data-track="">
           <span class="off-dot" aria-hidden="true">&#8722;</span><span class="t-text"><span class="t-name">No music</span><span class="t-desc">Just the meadow</span></span></button></li>
       </ul>
@@ -85,6 +138,11 @@
     <!-- ===== Top corners ===== -->
     <div class="caption-box" aria-hidden="true">Quiet Hour</div>
     <div class="top-tools">
+      <button class="tool tool-acorn" id="acornBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="shopPop" title="Acorns and shop">
+        <img src="img/acorn.webp" alt="">
+        <span class="acorn-count" id="acornCount" aria-hidden="true">0</span>
+        <span class="sr-only" id="acornLabel">Acorns: 0</span>
+      </button>
       <button class="tool tool-music" id="musicBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="musicPop" title="Focus music">
         <img src="img/musicbox.webp" alt="">
         <span class="notes" aria-hidden="true"><i>&#9834;</i><i>&#9835;</i></span>

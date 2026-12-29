@@ -181,7 +181,7 @@
   function tick() {
     if (S.state !== "running") return;
     if (Date.now() >= S.endAt) finish(false);
-    else renderRunning();
+    else { renderRunning(); acornTick(); }
   }
 
   function start() {
@@ -193,6 +193,7 @@
     S.away = false;
     var a = document.activeElement;
     if (a && a.classList && a.classList.contains("digit")) primaryBtn.focus();
+    acornSegmentStart();
     setState("running");
     speak(pick(START_LINES), 4000);
     musicOnStart();
@@ -204,6 +205,7 @@
   }
   function pause() {
     S.remainingMs = Math.max(0, S.endAt - Date.now());
+    creditFocus(Math.min(Date.now(), S.endAt));
     stopTicking(); cancelChime();
     setState("paused");
     speak(pick(PAUSE_LINES));
@@ -213,6 +215,7 @@
   function resume() {
     unlockAudio();
     S.endAt = Date.now() + S.remainingMs;
+    acornSegmentStart();
     setState("running");
     speak("Back to it.", 3000);
     announce("Resumed.");
@@ -222,12 +225,14 @@
     armCalm();
   }
   function reset() {
+    if (S.state === "running") creditFocus(Math.min(Date.now(), S.endAt));
     stopTicking(); cancelChime(); wakeLock(false);
     S.away = false;
     setState("setup");
     announce("Reset.");
   }
   function finish(silent) {
+    creditFocus(S.endAt);
     stopTicking();
     wakeLock(false);
     setState("done");
@@ -426,7 +431,16 @@
   var TRACKS = {
     lofi:   { file: "music/lofi.mp3",   name: "Rainy Cocoa" },
     piano:  { file: "music/piano.mp3",  name: "Meadow Piano" },
-    guitar: { file: "music/guitar.mp3", name: "Picnic Guitar" }
+    guitar: { file: "music/guitar.mp3", name: "Picnic Guitar" },
+    harp: { file: "music/harp.mp3", name: "Starlit Harp" },
+    strings: { file: "music/strings.mp3", name: "Library Strings" },
+    jazz: { file: "music/jazz.mp3", name: "Café Jazz" },
+    ambient: { file: "music/ambient.mp3", name: "Cloud Drift" },
+    flute: { file: "music/flute.mp3", name: "Forest Flute" },
+    kalimba: { file: "music/kalimba.mp3", name: "Kalimba Garden" },
+    celesta: { file: "music/celesta.mp3", name: "Snow Globe" },
+    synth: { file: "music/synth.mp3", name: "Night Drive" },
+    bamboo: { file: "music/bamboo.mp3", name: "Tea Garden" }
   };
   var musicBtn = $("musicBtn"), musicPop = $("musicPop"), musicClose = $("musicClose");
   var musicVol = $("musicVol"), musicNote = $("musicNote"), musicLabel = $("musicLabel");
@@ -572,7 +586,7 @@
   // Fetch every track once in the background, so the music works offline later.
   function warmMusicCache() {
     Object.keys(TRACKS).forEach(function (id, i) {
-      setTimeout(function () { fetch(TRACKS[id].file).catch(function () {}); }, 4000 + i * 3000);
+      setTimeout(function () { fetch(TRACKS[id].file).catch(function () {}); }, 4000 + i * 5000);
     });
   }
   if (navigator.onLine !== false) window.addEventListener("load", function () { setTimeout(warmMusicCache, 6000); });
@@ -671,9 +685,444 @@
     if (!e.target.closest(".pal")) palSay.classList.remove("show");
   });
 
+  /* ---------------- acorns: earned by focusing, spent in the shop ---------------- */
+  var ACORN_KEY = "quietHour.acorns.v1";
+  var ACORN_MS = 15 * 60 * 1000;          // one acorn for every 15 minutes of running timer
+  var ITEMS = [
+    { id: "lunch",   name: "Lunchbox Pick", desc: "You choose what goes in your lunchbox.", cost: 8,  img: "img/s-lunch.webp" },
+    { id: "kitchen", name: "Kitchen Hour",  desc: "One free hour in the kitchen to cook or bake.", cost: 32, img: "img/s-kitchen.webp" },
+    { id: "cash",    name: "$5 Cash",       desc: "Five real dollars, paid by a parent.", cost: 64, img: "img/s-cash.webp" }
+  ];
+  function itemById(id) { return ITEMS.filter(function (i) { return i.id === id; })[0] || { id: id, name: id, img: "img/acorn.webp", cost: 0 }; }
+  var EARN_LINES = ["An acorn! Keep going.", "Fifteen minutes. One acorn.", "Acorn earned. Quietly proud.", "Another acorn for the pouch."];
+
+  function blankWallet() { return { bal: 0, bankMs: 0, totalMs: 0, earned: 0, creditedTo: 0, coupons: [], log: [], pin: "", salt: "" }; }
+  function readWallet() {
+    var w = blankWallet();
+    try {
+      var d = JSON.parse(localStorage.getItem(ACORN_KEY) || "{}");
+      Object.keys(w).forEach(function (k) { if (d[k] !== undefined && typeof d[k] === typeof w[k]) w[k] = d[k]; });
+    } catch (e) {}
+    return w;
+  }
+  var W = readWallet();
+  // Every change re-reads storage first, so two open tabs can't count the same minutes twice.
+  function updateWallet(fn) {
+    W = readWallet();
+    var r = fn(W);
+    if (W.log.length > 1500) W.log = W.log.slice(-1500);
+    try { localStorage.setItem(ACORN_KEY, JSON.stringify(W)); } catch (e) {}
+    renderAcorns();
+    return r;
+  }
+  if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist().catch(function () {}); } catch (e) {} }
+
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  // The timer calls these. Only time while the timer is actually running counts.
+  function acornSegmentStart() { updateWallet(function (w) { w.creditedTo = Date.now(); }); }
+  function creditFocus(upTo) {
+    var got = updateWallet(function (w) {
+      if (!w.creditedTo) { w.creditedTo = upTo; return 0; }
+      var d = Math.min(upTo - w.creditedTo, S.durationMs || 0);
+      if (!(d > 0)) { if (upTo > w.creditedTo) w.creditedTo = upTo; return 0; }
+      var from = w.creditedTo, n = 0;
+      w.creditedTo = upTo;
+      w.totalMs += d;
+      var need = ACORN_MS - w.bankMs;
+      w.bankMs += d;
+      while (w.bankMs >= ACORN_MS) {
+        w.bankMs -= ACORN_MS; w.bal++; w.earned++; n++;
+        w.log.push({ t: Math.round(from + need), k: "earn", n: 1 });
+        need += ACORN_MS;
+      }
+      return n;
+    });
+    if (got) acornEarned(got);
+  }
+  function acornEarned(n) {
+    if (S.state === "running") speak(pick(EARN_LINES), 4000);
+    announce(n === 1 ? "You earned an acorn. " + W.bal + " in all." : "You earned " + n + " acorns. " + W.bal + " in all.");
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    acornBtn.classList.remove("bump"); void acornBtn.offsetWidth; acornBtn.classList.add("bump");
+    if (!reduce) {
+      var pr = panel.getBoundingClientRect(), br = acornBtn.getBoundingClientRect();
+      acornFly.style.left = (br.left - pr.left + br.width / 2) + "px";
+      acornFly.style.top = (br.bottom - pr.top + 6) + "px";
+      acornFly.classList.remove("go"); void acornFly.offsetWidth; acornFly.classList.add("go");
+    }
+  }
+  var lastCredit = 0;
+  function acornTick() {
+    var now = Date.now();
+    if (now - lastCredit < 1000) return;
+    lastCredit = now;
+    creditFocus(Math.min(now, S.endAt));
+  }
+
+  /* ---- shop UI ---- */
+  var acornBtn = $("acornBtn"), acornCount = $("acornCount"), acornLabel = $("acornLabel"), acornFly = $("acornFly");
+  var shopPop = $("shopPop"), shopClose = $("shopClose"), shopBal = $("shopBal"), shopBalWord = $("shopBalWord");
+  var shopNext = $("shopNext"), naFill = $("naFill"), couponN = $("couponN");
+  var pnShop = $("pnShop"), pnCoupons = $("pnCoupons"), pnHistory = $("pnHistory");
+  var tabs = [$("tabShop"), $("tabCoupons"), $("tabHistory")], panels = [pnShop, pnCoupons, pnHistory];
+  var tabIdx = 0, askBuy = "", useOpen = "", kidOk = {}, parentOk = {};
+
+  function hrs(acorns) { var m = acorns * 15; return m % 60 ? (m / 60).toFixed(1).replace(/\.0$/, "") + " hr" : (m / 60) + " hr"; }
+  function focusWords(ms) { var m = Math.floor(ms / 60000); return Math.floor(m / 60) + " hr " + (m % 60) + " min"; }
+  function when(t) {
+    var d = new Date(t), now = new Date();
+    var time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (d.toDateString() === now.toDateString()) return "Today " + time;
+    var y = new Date(now); y.setDate(now.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return "Yesterday " + time;
+    return d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + time;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function icon(src, cls) { var i = el("img", cls || "s-icon"); i.src = src; i.alt = ""; return i; }
+
+  function renderAcorns() {
+    var w = W, minsLeft = Math.ceil((ACORN_MS - w.bankMs) / 60000);
+    acornCount.textContent = w.bal;
+    acornLabel.textContent = "Acorns: " + w.bal + ". Open the shop.";
+    acornBtn.style.setProperty("--p", (w.bankMs / ACORN_MS).toFixed(3));
+    shopBal.textContent = w.bal;
+    shopBalWord.textContent = w.bal === 1 ? "acorn" : "acorns";
+    naFill.style.width = (w.bankMs / ACORN_MS * 100).toFixed(1) + "%";
+    shopNext.textContent = "Next acorn in " + minsLeft + " min of focus. (1 acorn = 15 min)";
+    var unused = w.coupons.filter(function (c) { return !c.usedAt; }).length;
+    couponN.textContent = unused ? "(" + unused + ")" : "";
+    if (!shopPop.hidden) renderPanel();
+  }
+
+  function renderPanel() {
+    var p = panels[tabIdx];
+    p.textContent = "";
+    if (tabIdx === 0) renderShop(p); else if (tabIdx === 1) renderCoupons(p); else renderHistory(p);
+  }
+
+  function renderShop(p) {
+    var ul = el("ul", "shop-list");
+    ITEMS.forEach(function (it) {
+      var li = el("li", "item");
+      li.appendChild(icon(it.img));
+      var tx = el("div", "s-text");
+      tx.appendChild(el("span", "s-name", it.name));
+      tx.appendChild(el("span", "s-desc", it.desc));
+      var cost = el("span", "s-cost");
+      cost.appendChild(icon("img/acorn.webp", "mini"));
+      cost.appendChild(document.createTextNode(it.cost + " acorns · " + hrs(it.cost) + " of focus"));
+      tx.appendChild(cost);
+      var bar = el("span", "s-bar"); var fill = el("i"); fill.style.width = Math.min(100, W.bal / it.cost * 100) + "%"; bar.appendChild(fill);
+      tx.appendChild(bar);
+      li.appendChild(tx);
+      var act = el("div", "s-act");
+      if (askBuy === it.id) {
+        act.appendChild(el("span", "s-ask", "Spend " + it.cost + "?"));
+        var yes = el("button", "s-btn go", "Yes"); yes.type = "button";
+        yes.addEventListener("click", function () { buy(it); });
+        var no = el("button", "s-btn", "No"); no.type = "button";
+        no.addEventListener("click", function () { askBuy = ""; renderPanel(); });
+        act.appendChild(yes); act.appendChild(no);
+      } else {
+        var b = el("button", "s-btn go", W.bal >= it.cost ? "Get it" : (it.cost - W.bal) + " more");
+        b.type = "button"; b.disabled = W.bal < it.cost;
+        b.setAttribute("aria-label", W.bal >= it.cost ? "Get " + it.name + " for " + it.cost + " acorns" : it.name + ": " + (it.cost - W.bal) + " more acorns needed");
+        b.addEventListener("click", function () { askBuy = it.id; renderPanel(); focusIn(".s-btn.go"); });
+        act.appendChild(b);
+      }
+      li.appendChild(act);
+      ul.appendChild(li);
+    });
+    p.appendChild(ul);
+    p.appendChild(el("p", "s-foot", "A coupon goes to My coupons. To use it, you and a parent both tick it off."));
+  }
+
+  function buy(it) {
+    var ok = updateWallet(function (w) {
+      if (w.bal < it.cost) return false;
+      w.bal -= it.cost;
+      var c = { id: newId(), item: it.id, cost: it.cost, at: Date.now(), usedAt: 0 };
+      w.coupons.push(c);
+      w.log.push({ t: c.at, k: "buy", n: -it.cost, item: it.id, c: c.id });
+      return true;
+    });
+    askBuy = "";
+    if (ok) { announce(it.name + " coupon added to My coupons."); selectTab(1); }
+    else renderPanel();
+  }
+
+  function renderCoupons(p) {
+    var list = W.coupons.slice().reverse();
+    var open = list.filter(function (c) { return !c.usedAt; }), used = list.filter(function (c) { return c.usedAt; });
+    if (!list.length) { p.appendChild(el("p", "empty", "No coupons yet. Pick one from the Shop when you have enough acorns.")); return; }
+    var ul = el("ul", "shop-list");
+    open.forEach(function (c) { ul.appendChild(couponCard(c)); });
+    p.appendChild(ul);
+    if (!open.length) p.appendChild(el("p", "empty", "No coupons waiting."));
+    if (used.length) {
+      p.appendChild(el("p", "sub-h", "Used"));
+      var ul2 = el("ul", "shop-list used");
+      used.slice(0, 30).forEach(function (c) {
+        var it = itemById(c.item), li = el("li", "item done");
+        li.appendChild(icon(it.img));
+        var tx = el("div", "s-text");
+        tx.appendChild(el("span", "s-name", it.name));
+        tx.appendChild(el("span", "s-desc", "Used " + when(c.usedAt) + " · checked by you and a parent"));
+        li.appendChild(tx);
+        li.appendChild(el("span", "stamp", "USED"));
+        ul2.appendChild(li);
+      });
+      p.appendChild(ul2);
+    }
+  }
+
+  function couponCard(c) {
+    var it = itemById(c.item), li = el("li", "item coupon");
+    li.appendChild(icon(it.img));
+    var tx = el("div", "s-text");
+    tx.appendChild(el("span", "s-name", it.name));
+    tx.appendChild(el("span", "s-desc", "Got it " + when(c.at)));
+    li.appendChild(tx);
+    var act = el("div", "s-act");
+    if (useOpen !== c.id) {
+      var u = el("button", "s-btn go", "Use it"); u.type = "button";
+      u.addEventListener("click", function () { useOpen = c.id; kidOk[c.id] = false; parentOk[c.id] = false; renderPanel(); focusIn(".checks input"); });
+      act.appendChild(u);
+      li.appendChild(act);
+      return li;
+    }
+    li.classList.add("open");
+    var box = el("div", "checks");
+    var k = checkRow("kid-" + c.id, "Me: I'm using this now.", kidOk[c.id]);
+    k.input.addEventListener("change", function () { kidOk[c.id] = k.input.checked; renderPanel(); focusIn("#kid-" + c.id); });
+    var pa = checkRow("par-" + c.id, "Parent: OK (PIN)", parentOk[c.id]);
+    pa.input.addEventListener("click", function (e) {
+      if (parentOk[c.id]) { parentOk[c.id] = false; renderPanel(); focusIn("#par-" + c.id); return; }
+      e.preventDefault();
+      askPin(function () { parentOk[c.id] = true; renderPanel(); focusIn("#par-" + c.id); }, function () { focusIn("#par-" + c.id); });
+    });
+    box.appendChild(k.row); box.appendChild(pa.row);
+    var row = el("div", "check-act");
+    var go = el("button", "s-btn go", "Use coupon"); go.type = "button";
+    go.disabled = !(kidOk[c.id] && parentOk[c.id]);
+    go.addEventListener("click", function () { useCoupon(c.id); });
+    var back = el("button", "s-btn", "Give back"); back.type = "button";
+    back.title = "Return it and get the acorns back";
+    back.addEventListener("click", function () { if (back.dataset.sure) refund(c.id); else { back.dataset.sure = "1"; back.textContent = "Get " + c.cost + " back?"; } });
+    var cancel = el("button", "s-btn", "Not now"); cancel.type = "button";
+    cancel.addEventListener("click", function () { useOpen = ""; renderPanel(); });
+    row.appendChild(go); row.appendChild(cancel); row.appendChild(back);
+    box.appendChild(row);
+    li.appendChild(box);
+    return li;
+  }
+  function checkRow(id, label, on) {
+    var row = el("label", "check"); row.htmlFor = id;
+    var input = el("input"); input.type = "checkbox"; input.id = id; input.checked = !!on;
+    row.appendChild(input); row.appendChild(el("span", "box")); row.appendChild(el("span", "", label));
+    return { row: row, input: input };
+  }
+  function useCoupon(id) {
+    if (!(kidOk[id] && parentOk[id])) return;
+    var name = "";
+    updateWallet(function (w) {
+      var c = w.coupons.filter(function (x) { return x.id === id; })[0];
+      if (!c || c.usedAt) return;
+      c.usedAt = Date.now(); name = itemById(c.item).name;
+      w.log.push({ t: c.usedAt, k: "use", n: 0, item: c.item, c: c.id });
+    });
+    useOpen = ""; delete kidOk[id]; delete parentOk[id];
+    renderPanel();
+    if (name) { announce(name + " used. Enjoy!"); speak("Enjoy your " + name + "!", 5000); }
+  }
+  function refund(id) {
+    updateWallet(function (w) {
+      var c = w.coupons.filter(function (x) { return x.id === id; })[0];
+      if (!c || c.usedAt) return;
+      w.coupons = w.coupons.filter(function (x) { return x.id !== id; });
+      w.bal += c.cost;
+      w.log.push({ t: Date.now(), k: "refund", n: c.cost, item: c.item, c: c.id });
+    });
+    useOpen = ""; renderPanel();
+    announce("Coupon given back. Acorns returned.");
+  }
+
+  function renderHistory(p) {
+    var sum = el("div", "h-sum");
+    sum.appendChild(el("span", "", "All-time: " + W.earned + " acorns earned"));
+    sum.appendChild(el("span", "", focusWords(W.totalMs) + " of focus"));
+    p.appendChild(sum);
+    if (!W.log.length) { p.appendChild(el("p", "empty", "Nothing yet. Start the timer: every 15 minutes grows an acorn.")); }
+    var ul = el("ul", "h-list");
+    var rows = W.log.slice().reverse(), shown = 0;
+    for (var i = 0; i < rows.length && shown < 300; i++) {
+      var e = rows[i], li = el("li", "h-row " + e.k), it = e.item ? itemById(e.item) : null;
+      // Earnings close together are shown as one line ("+3 acorns").
+      if (e.k === "earn") {
+        var n = 1, first = e;
+        while (i + 1 < rows.length && rows[i + 1].k === "earn" && first.t - rows[i + 1].t <= ACORN_MS + 120000 && new Date(rows[i + 1].t).toDateString() === new Date(e.t).toDateString()) { first = rows[++i]; n++; }
+        li.appendChild(icon("img/acorn.webp", "mini"));
+        li.appendChild(el("span", "h-what", "Earned by focusing" + (n > 1 ? " (" + focusWords(n * ACORN_MS).replace(/^0 hr /, "") + ")" : "")));
+        li.appendChild(el("span", "h-n plus", "+" + n));
+        li.appendChild(el("span", "h-t", n > 1 ? when(first.t).replace(/^(Today|Yesterday) /, "$1 ") + " – " + new Date(e.t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : when(e.t)));
+      } else {
+        li.appendChild(icon(it.img, "mini"));
+        var what = e.k === "buy" ? "Got a " + it.name + " coupon" : e.k === "use" ? "Used " + it.name + " (you + parent)" : "Gave back " + it.name;
+        li.appendChild(el("span", "h-what", what));
+        li.appendChild(el("span", "h-n " + (e.n > 0 ? "plus" : e.n < 0 ? "minus" : "zero"), e.n > 0 ? "+" + e.n : e.n < 0 ? String(e.n).replace("-", "−") : "✓"));
+        li.appendChild(el("span", "h-t", when(e.t)));
+      }
+      ul.appendChild(li); shown++;
+    }
+    p.appendChild(ul);
+    var foot = el("div", "h-foot");
+    var chg = el("button", "s-btn small", W.pin ? "Change parent PIN" : "Set parent PIN"); chg.type = "button";
+    chg.addEventListener("click", changePin);
+    foot.appendChild(chg);
+    foot.appendChild(el("span", "s-foot", "Saved on this device only."));
+    p.appendChild(foot);
+  }
+
+  function focusIn(sel) { setTimeout(function () { var x = shopPop.querySelector(sel); if (x) x.focus(); }, 0); }
+
+  function selectTab(i, focus) {
+    tabIdx = i; askBuy = ""; useOpen = "";
+    tabs.forEach(function (t, j) {
+      t.setAttribute("aria-selected", String(i === j)); t.tabIndex = i === j ? 0 : -1;
+      panels[j].hidden = i !== j;
+    });
+    renderPanel();
+    if (focus) tabs[i].focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { selectTab(i); });
+    t.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); selectTab((i + (e.key === "ArrowRight" ? 1 : 2)) % 3, true); }
+    });
+  });
+
+  function openShop() {
+    if (!musicPop.hidden) closeMusic(false);
+    W = readWallet();
+    shopPop.hidden = false; acornBtn.setAttribute("aria-expanded", "true");
+    selectTab(tabIdx);
+    tabs[tabIdx].focus();
+  }
+  function closeShop(returnFocus) {
+    hidePin(true);
+    shopPop.hidden = true; acornBtn.setAttribute("aria-expanded", "false");
+    askBuy = ""; useOpen = "";
+    if (returnFocus) acornBtn.focus();
+  }
+  acornBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (shopPop.hidden) openShop(); else closeShop(false);
+  });
+  musicBtn.addEventListener("click", function () { if (!shopPop.hidden) closeShop(false); });
+  shopClose.addEventListener("click", function () { closeShop(true); });
+  shopPop.addEventListener("click", function (e) { e.stopPropagation(); });
+  shopPop.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { e.stopPropagation(); if (!pinBox.hidden) hidePin(true); else closeShop(true); }
+    e.stopPropagation(); // keep Space/R/F from driving the timer while the shop is open
+  });
+  document.addEventListener("click", function () { if (!shopPop.hidden) closeShop(false); });
+  window.addEventListener("storage", function (e) { if (e.key === ACORN_KEY) { W = readWallet(); renderAcorns(); } });
+
+  /* ---- parent PIN (4 digits, stored hashed on this device) ---- */
+  var pinBox = $("pinBox"), pinTitle = $("pinTitle"), pinSub = $("pinSub"), pinErr = $("pinErr");
+  var pinDots = Array.prototype.slice.call(document.querySelectorAll("#pinDots i"));
+  var pinBuf = "", pinFlow = null, pinFails = 0, pinLockUntil = 0;
+
+  function hashPin(pin, salt) {
+    var s = "quiet-hour|" + salt + "|" + pin;
+    if (window.crypto && crypto.subtle && window.TextEncoder) {
+      return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) {
+        return Array.prototype.map.call(new Uint8Array(b), function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join("");
+      });
+    }
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return Promise.resolve("f" + h.toString(16));
+  }
+  function showPin(title, sub, onFour, onCancel) {
+    pinFlow = { onFour: onFour, onCancel: onCancel };
+    pinTitle.textContent = title; pinSub.textContent = sub || ""; pinErr.textContent = "";
+    pinBuf = ""; drawDots();
+    pinBox.hidden = false;
+    setTimeout(function () { var b = pinBox.querySelector('[data-k="1"]'); if (b) b.focus(); }, 0);
+  }
+  function hidePin(cancelled) {
+    if (pinBox.hidden) return;
+    pinBox.hidden = true;
+    var f = pinFlow; pinFlow = null;
+    if (cancelled && f && f.onCancel) f.onCancel();
+  }
+  function drawDots() { pinDots.forEach(function (d, i) { d.classList.toggle("on", i < pinBuf.length); }); }
+  function pinKey(k) {
+    if (!pinFlow) return;
+    if (k === "cancel") { hidePin(true); return; }
+    if (k === "back") { pinBuf = pinBuf.slice(0, -1); drawDots(); return; }
+    if (!/^\d$/.test(k) || pinBuf.length >= 4) return;
+    pinBuf += k; drawDots();
+    if (pinBuf.length === 4) { var v = pinBuf, f = pinFlow; setTimeout(function () { if (pinFlow === f) f.onFour(v); }, 120); }
+  }
+  function pinWrong(msg) {
+    pinBuf = ""; drawDots(); pinErr.textContent = msg;
+    pinBox.classList.remove("shake"); void pinBox.offsetWidth; pinBox.classList.add("shake");
+  }
+  pinBox.querySelectorAll("[data-k]").forEach(function (b) { b.addEventListener("click", function () { pinKey(b.dataset.k); }); });
+  pinBox.addEventListener("keydown", function (e) {
+    if (/^\d$/.test(e.key)) { e.preventDefault(); pinKey(e.key); }
+    else if (e.key === "Backspace") { e.preventDefault(); pinKey("back"); }
+  });
+
+  function newPin(title, done, onCancel) {
+    showPin(title, "Choose 4 digits your child doesn't know.", function (first) {
+      showPin(title, "Type the same 4 digits again.", function (second) {
+        if (second !== first) { pinWrong("Those didn't match. Start again."); setTimeout(function () { newPin(title, done, onCancel); }, 900); return; }
+        var salt = newId();
+        hashPin(first, salt).then(function (h) {
+          updateWallet(function (w) { w.pin = h; w.salt = salt; });
+          hidePin(false);
+          announce("Parent PIN saved.");
+          done();
+        });
+      }, onCancel);
+    }, onCancel);
+  }
+  function checkPin(title, sub, ok, onCancel) {
+    showPin(title, sub, function (v) {
+      if (Date.now() < pinLockUntil) { pinWrong("Too many tries. Wait a minute."); return; }
+      var w = readWallet();
+      hashPin(v, w.salt).then(function (h) {
+        if (h === w.pin) { pinFails = 0; hidePin(false); ok(); }
+        else {
+          pinFails++;
+          if (pinFails >= 5) { pinFails = 0; pinLockUntil = Date.now() + 60000; pinWrong("Too many tries. Wait a minute."); }
+          else pinWrong("That's not it. Try again.");
+        }
+      });
+    }, onCancel);
+  }
+  function askPin(ok, onCancel) {
+    if (!readWallet().pin) newPin("Set a parent PIN", ok, onCancel);
+    else checkPin("Parent PIN", "A parent types the PIN to OK this coupon.", ok, onCancel);
+  }
+  function changePin() {
+    var back = function () { focusIn(".h-foot .s-btn"); };
+    var after = function () { renderPanel(); back(); };
+    if (!readWallet().pin) { newPin("Set a parent PIN", after, back); return; }
+    checkPin("Change parent PIN", "First, the current PIN.", function () { newPin("New parent PIN", after, back); }, back);
+  }
+
+  renderAcorns();
+
   /* ---------------- boot ---------------- */
   load();
   renderSound();
+  // Focus time from a round that ran while the page was closed still counts.
+  if (S.endAt && (S.state === "running" || (S.state === "done" && S.away))) creditFocus(Math.min(Date.now(), S.endAt));
   var booted = S.state;
   setState(booted);
   if (booted === "running") { startTicking(); armCalm(); speak("", 0); }
