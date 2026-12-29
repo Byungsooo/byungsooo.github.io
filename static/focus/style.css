@@ -135,6 +135,41 @@ button { cursor: pointer; }
   96% { transform: translateY(0); }
 }
 
+/* tap a friend: it hops and says something */
+.pal { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pal.tapped { animation: tap-hop .55s ease-out 1 !important; }
+@keyframes tap-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-12px) rotate(-3deg); }
+  70% { transform: translateY(0) rotate(1deg); }
+}
+.pal-say {
+  --tail: 50%;
+  position: absolute; z-index: 9;
+  left: 0; top: 0;
+  width: max-content; max-width: min(300px, 70cqw);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 26px 20px 28px 22px / 22px 28px 20px 26px;
+  padding: 8px 16px 6px;
+  font-size: clamp(18px, 2.1cqw, 23px);
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px) scale(.96);
+  transition: opacity .25s ease, transform .25s ease;
+}
+.pal-say p { margin: 0; }
+.pal-say.show { opacity: 1; transform: none; }
+.pal-say::before, .pal-say::after {
+  content: ""; position: absolute; left: var(--tail);
+  width: 0; height: 0; transform: translateX(-50%);
+  border-left: 11px solid transparent; border-right: 11px solid transparent;
+}
+.pal-say::before { bottom: -17px; border-top: 16px solid var(--ink); }
+.pal-say::after  { bottom: -11px; border-top: 12px solid var(--paper); }
+
 /* falling leaf */
 .leaf {
   position: absolute; z-index: 6; pointer-events: none;
@@ -417,5 +452,6 @@ button { cursor: pointer; }
     transition-duration: .2s !important;
   }
   .wind, .leaf { display: none; }
+  .pal-say { transition: opacity .2s ease !important; transform: none !important; }
   .progress .fill { transition: none; }
 }

@@ -34,22 +34,25 @@
     </div>
 
     <!-- ===== Tree, with the little blue bird on its branch ===== -->
-    <div class="tree" aria-hidden="true">
+    <div class="tree">
       <img class="tree-img" src="img/tree.webp" alt="">
-      <img class="pal bluebird" src="img/bluebird.webp" alt="">
+      <img class="pal bluebird" data-pal="bluebird" role="button" aria-label="Blue bird: tap for a word of encouragement" src="img/bluebird.webp" alt="">
     </div>
 
     <!-- ===== The crowd of friends on the grass ===== -->
-    <div class="crowd" aria-hidden="true">
-      <img class="pal bunny"    src="img/bunny.webp" alt="">
-      <img class="pal duck"     src="img/duck.webp" alt="">
-      <img class="pal cat"      src="img/cat.webp" alt="">
-      <img class="pal fox"      src="img/fox.webp" alt="">
-      <img class="pal bear"     src="img/bear.webp" alt="">
-      <img class="pal hedgehog" src="img/hedgehog.webp" alt="">
-      <img class="pal mouse"    src="img/mouse.webp" alt="">
-      <img class="pal raccoon"  src="img/raccoon.webp" alt="">
+    <div class="crowd">
+      <img class="pal bunny" data-pal="bunny" role="button" aria-label="Bunny: tap for a word of encouragement"    src="img/bunny.webp" alt="">
+      <img class="pal duck" data-pal="duck" role="button" aria-label="Duck: tap for a word of encouragement"     src="img/duck.webp" alt="">
+      <img class="pal cat" data-pal="cat" role="button" aria-label="Cat: tap for a word of encouragement"      src="img/cat.webp" alt="">
+      <img class="pal fox" data-pal="fox" role="button" aria-label="Fox: tap for a word of encouragement"      src="img/fox.webp" alt="">
+      <img class="pal bear" data-pal="bear" role="button" aria-label="Bear: tap for a word of encouragement"     src="img/bear.webp" alt="">
+      <img class="pal hedgehog" data-pal="hedgehog" role="button" aria-label="Hedgehog: tap for a word of encouragement" src="img/hedgehog.webp" alt="">
+      <img class="pal mouse" data-pal="mouse" role="button" aria-label="Mouse: tap for a word of encouragement"    src="img/mouse.webp" alt="">
+      <img class="pal raccoon" data-pal="raccoon" role="button" aria-label="Raccoon: tap for a word of encouragement"  src="img/raccoon.webp" alt="">
     </div>
+
+    <!-- what a friend says when tapped -->
+    <div class="pal-say" id="palSay" aria-hidden="true"><p id="palSayText"></p></div>
 
     <!-- a single leaf that drifts off the tree now and then -->
     <svg class="leaf" viewBox="0 0 30 20" aria-hidden="true">
@@ -148,6 +151,7 @@
   <p class="sr-only" id="live" aria-live="polite"></p>
 </main>
 
+<script src="lines.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

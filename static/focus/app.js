@@ -454,6 +454,65 @@
     }
   });
 
+  /* ---------------- tap a friend for a word of encouragement ---------------- */
+  var LINES = window.QH_LINES || {};
+  var palSay = $("palSay"), palSayText = $("palSayText");
+  var BAG_KEY = "quietHour.lines.v1";
+  var bags = {};
+  try { bags = JSON.parse(localStorage.getItem(BAG_KEY) || "{}"); } catch (e) {}
+
+  // Each friend works through all of its lines in a shuffled order before any repeat.
+  function nextLine(who) {
+    var list = LINES[who];
+    if (!list || !list.length) return "";
+    var bag = bags[who];
+    if (!bag || !bag.order || bag.order.length !== list.length || bag.i >= bag.order.length) {
+      var order = list.map(function (_, i) { return i; });
+      for (var k = order.length - 1; k > 0; k--) {
+        var r = Math.floor(Math.random() * (k + 1)), t = order[k]; order[k] = order[r]; order[r] = t;
+      }
+      if (bag && bag.last === order[0] && order.length > 1) { order.push(order.shift()); }
+      bag = bags[who] = { order: order, i: 0 };
+    }
+    var idx = bag.order[bag.i++];
+    bag.last = idx;
+    try { localStorage.setItem(BAG_KEY, JSON.stringify(bags)); } catch (e) {}
+    return list[idx];
+  }
+
+  var palTimer = 0;
+  function showPalSay(img, text) {
+    palSayText.textContent = text;
+    palSay.classList.remove("show");
+    var pr = panel.getBoundingClientRect(), ir = img.getBoundingClientRect();
+    var bw = palSay.offsetWidth, bh = palSay.offsetHeight;
+    var cx = ir.left + ir.width / 2 - pr.left;
+    var left = Math.max(8, Math.min(pr.width - bw - 8, cx - bw / 2));
+    var top = Math.max(8, ir.top - pr.top - bh - 14);
+    palSay.style.left = left + "px";
+    palSay.style.top = top + "px";
+    palSay.style.setProperty("--tail", Math.max(18, Math.min(bw - 18, cx - left)) + "px");
+    void palSay.offsetWidth;
+    palSay.classList.add("show");
+    clearTimeout(palTimer);
+    palTimer = setTimeout(function () { palSay.classList.remove("show"); }, Math.max(4000, text.length * 75));
+  }
+
+  document.querySelectorAll(".pal").forEach(function (img) {
+    img.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var who = img.dataset.pal, text = nextLine(who);
+      if (!text) return;
+      img.classList.remove("tapped"); void img.offsetWidth; img.classList.add("tapped");
+      setTimeout(function () { img.classList.remove("tapped"); }, 600);
+      showPalSay(img, text);
+      announce(img.getAttribute("aria-label").split(":")[0] + " says: " + text);
+    });
+  });
+  panel.addEventListener("click", function (e) {
+    if (!e.target.closest(".pal")) palSay.classList.remove("show");
+  });
+
   /* ---------------- boot ---------------- */
   load();
   renderSound();

@@ -1,10 +1,11 @@
 /* Quiet Hour service worker: keeps the whole page available offline. */
-var CACHE = "quiet-hour-v2";
+var CACHE = "quiet-hour-v3";
 var ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
+  "./lines.js",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-192.png",
