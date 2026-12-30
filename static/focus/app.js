@@ -756,11 +756,16 @@
   function derive(st) {
     var evs = st.events.slice().sort(function (a, b) { return a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
     var w = { bal: 0, earned: 0, coupons: [], log: [], pin: "", salt: "", pinT: 0 };
-    var cp = {};
+    var cp = {}, gifts = {}, gone = {}, earns = [], paid = [];
     evs.forEach(function (e) {
       var n = e.n || 0, c = e.c && cp[e.c];
-      if (e.k === "earn") { w.bal += n; w.earned += n; w.log.push(e); }
-      else if (e.k === "adjust") { w.bal += n; if (n) w.log.push(e); }
+      if (e.k === "earn") { w.bal += n; w.earned += n; w.log.push(e); earns.push(e); }
+      else if (e.k === "adjust") { w.bal += n; if (n) w.log.push(e); if (e.item === "gift" && e.c) paid.push(e); }
+      else if (e.k === "gift" && e.c) {
+        if (e.item === "cancel") { gone[e.c] = 1; if (gifts[e.c]) gifts[e.c].cancelled = true; }
+        else if (!gifts[e.c]) gifts[e.c] = { id: e.c, kind: e.item === "now" ? "now" : "challenge", t: e.t, from: e.from || 0, until: e.until || 0,
+          tiers: (e.tiers || []).slice().sort(function (a, b) { return a[0] - b[0]; }), n: n, msg: e.msg || "", cancelled: !!gone[e.c], paid: {}, got: 0, reached: [] };
+      }
       else if (e.k === "buy") {
         if (cp[e.c]) return;
         cp[e.c] = { id: e.c, item: e.item, cost: -n, at: e.t, usedAt: 0, refunded: false };
@@ -777,6 +782,17 @@
       }
     });
     Object.keys(cp).forEach(function (k) { if (!cp[k].refunded) w.coupons.push(cp[k]); });
+    // gifts: what's been paid, and how many acorns were earned inside each challenge's window
+    paid.forEach(function (e) { var g = gifts[e.c], m = /-(\d+)$/.exec(e.id); if (g && m) g.paid[m[1]] = e.t; });
+    w.gifts = gifts; w.giftList = Object.keys(gifts).map(function (k) { return gifts[k]; }).sort(function (a, b) { return a.t - b.t; });
+    w.giftList.forEach(function (g) {
+      if (g.kind !== "challenge") return;
+      earns.forEach(function (e) {
+        if (e.t < g.from || e.t > g.until) return;
+        g.got += e.n || 0;
+        g.tiers.forEach(function (tr, i) { if (!g.reached[i] && g.got >= tr[0]) g.reached[i] = e.t; });
+      });
+    });
     w.coupons.sort(function (a, b) { return a.at - b.at; });
     w.bankMs = st.bankMs; w.totalMs = st.totalMs; w.creditedTo = st.creditedTo;
     w.fam = st.fam; w.pending = st.pending.length; w.lastSync = st.lastSync; w.lastErr = st.lastErr;
@@ -822,17 +838,21 @@
       if (ev.length) addEvents(st, ev);
       return n;
     });
-    if (got) acornEarned(got);
+    if (got) { acornEarned(got); payGifts(); }
   }
-  function acornEarned(n) {
-    if (S.state === "running") speak(pick(EARN_LINES), 4000);
-    announce(n === 1 ? "You earned an acorn. " + W.bal + " in all." : "You earned " + n + " acorns. " + W.bal + " in all.");
+  function acornEarned(n, label) {
+    if (label) { speak(label, 7000); announce(label + " " + W.bal + " acorns in all."); }
+    else {
+      if (S.state === "running") speak(pick(EARN_LINES), 4000);
+      announce(n === 1 ? "You earned an acorn. " + W.bal + " in all." : "You earned " + n + " acorns. " + W.bal + " in all.");
+    }
     var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     acornBtn.classList.remove("bump"); void acornBtn.offsetWidth; acornBtn.classList.add("bump");
     if (!reduce) {
       var pr = panel.getBoundingClientRect(), br = acornBtn.getBoundingClientRect();
       acornFly.style.left = (br.left - pr.left + br.width / 2) + "px";
       acornFly.style.top = (br.bottom - pr.top + 6) + "px";
+      acornFly.lastChild.textContent = "+" + n;
       acornFly.classList.remove("go"); void acornFly.offsetWidth; acornFly.classList.add("go");
     }
   }
@@ -906,6 +926,7 @@
         again = r.more || s.pending.length > 0;
       });
       retryMs = 0;
+      payGifts();
       if (again) syncSoon(50);
     }).catch(function () {
       syncing = false;
@@ -976,6 +997,7 @@
     var unused = w.coupons.filter(function (c) { return !c.usedAt; }).length;
     couponN.textContent = unused ? "(" + unused + ")" : "";
     if (!shopPop.hidden) renderPanel();
+    renderGiftAir();
   }
 
   function renderPanel() {
@@ -1146,8 +1168,9 @@
         li.appendChild(el("span", "h-n plus", "+" + n));
         li.appendChild(el("span", "h-t", n > 1 ? when(first.t).replace(/^(Today|Yesterday) /, "$1 ") + " – " + new Date(e.t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : when(e.t)));
       } else {
+        if (e.item === "gift") it = { img: "img/g-box.webp" };
         li.appendChild(icon(it.img, "mini"));
-        var what = e.k === "adjust" ? "Carried over" : e.k === "buy" ? "Got a " + it.name + " coupon" : e.k === "use" ? "Used " + it.name + " (you + parent)" : "Gave back " + it.name;
+        var what = e.item === "gift" ? giftWhat(e) : e.k === "adjust" ? "Carried over" : e.k === "buy" ? "Got a " + it.name + " coupon" : e.k === "use" ? "Used " + it.name + " (you + parent)" : "Gave back " + it.name;
         li.appendChild(el("span", "h-what", what));
         li.appendChild(el("span", "h-n " + (e.n > 0 ? "plus" : e.n < 0 ? "minus" : "zero"), e.n > 0 ? "+" + e.n : e.n < 0 ? String(e.n).replace("-", "−") : "✓"));
         li.appendChild(el("span", "h-t", when(e.t)));
@@ -1159,6 +1182,9 @@
     var chg = el("button", "s-btn small", W.pin ? "Change parent PIN" : "Set parent PIN"); chg.type = "button";
     chg.addEventListener("click", changePin);
     foot.appendChild(chg);
+    var gb = el("button", "s-btn small", "Gifts (parent)"); gb.type = "button";
+    gb.addEventListener("click", function () { parentGifts(); });
+    foot.appendChild(gb);
     p.appendChild(foot);
     p.appendChild(syncBox());
   }
@@ -1286,6 +1312,7 @@
 
   function openShop() {
     if (!musicPop.hidden) closeMusic(false);
+    closeGift(false);
     W = readWallet();
     shopPop.hidden = false; acornBtn.setAttribute("aria-expanded", "true");
     selectTab(tabIdx);
@@ -1309,7 +1336,7 @@
     e.stopPropagation(); // keep Space/R/F from driving the timer while the shop is open
   });
   document.addEventListener("click", function () { if (!shopPop.hidden) closeShop(false); });
-  window.addEventListener("storage", function (e) { if (e.key === ACORN_KEY) { readWallet(); renderAcorns(); } });
+  window.addEventListener("storage", function (e) { if (e.key === ACORN_KEY) { readWallet(); renderAcorns(); celebrateGifts(); } });
 
   /* ---- parent PIN (4 digits, stored hashed on this device) ---- */
   var pinBox = $("pinBox"), pinTitle = $("pinTitle"), pinSub = $("pinSub"), pinErr = $("pinErr");
@@ -1463,6 +1490,7 @@
   }
   function openHelp(topic) {
     if (!shopPop.hidden) closeShop(false);
+    closeGift(false);
     if (!musicPop.hidden) closeMusic(false);
     helpPop.hidden = false; helpBtn.setAttribute("aria-expanded", "true");
     if (topic) showHelpTopic(topic); else { renderHelpIndex(); helpClose.focus(); }
@@ -1481,7 +1509,296 @@
   $("shopHelp").addEventListener("click", function (e) { e.stopPropagation(); openHelp(["shop", "use", W.fam ? "offline" : "sync"][tabIdx]); });
   $("musicHelp").addEventListener("click", function (e) { e.stopPropagation(); openHelp("music"); });
 
+  /* ---------------- gift balloon ----------------
+     A parent can set a challenge ("focus 5 hours by 11:59 PM tonight, get +4 acorns") or give
+     acorns right away. Both are events like everything else, so they sync and work offline.
+     A payout has a fixed id per gift and step, so two devices can never pay it twice. */
+  var giftAir = $("giftAir"), giftTag = $("giftTag"), giftLabel = $("giftLabel");
+  var giftPop = $("giftPop"), giftBody = $("giftBody"), giftClose = $("giftClose"), giftTitle = $("giftTitleText");
+  var giftMode = "", GIFT_SEEN = "quietHour.giftSeen";
+
+  function payId(g, i) { return "gp-" + g.id + "-" + i; }
+  function liveGifts(now) {
+    now = now || Date.now();
+    return (W.giftList || []).filter(function (g) {
+      if (g.cancelled) return false;
+      if (g.kind === "now") return !g.paid[0];
+      return now >= g.from && now <= g.until;
+    });
+  }
+  function prizeTiers(g) { return g.tiers.map(function (tr, i) { return { need: tr[0], give: tr[1], i: i }; }); }
+  function nextPrize(g) { return prizeTiers(g).filter(function (t) { return t.give > 0 && !g.reached[t.i]; })[0]; }
+
+  // Pay every step that was reached before its deadline (also ones reached while offline or on another device).
+  function payGifts() {
+    updateStore(function (st) {
+      var w = derive(st), have = {}, ev = [];
+      st.events.forEach(function (e) { have[e.id] = 1; });
+      (w.giftList || []).forEach(function (g) {
+        if (g.cancelled || g.kind !== "challenge") return;
+        g.tiers.forEach(function (tr, i) {
+          if (tr[1] > 0 && g.reached[i] && !g.paid[i] && !have[payId(g, i)])
+            ev.push({ id: payId(g, i), t: g.reached[i] + 1, k: "adjust", n: tr[1], item: "gift", c: g.id });
+        });
+      });
+      if (ev.length) addEvents(st, ev);
+    });
+    celebrateGifts();
+  }
+  function openNowGift(g) {
+    updateStore(function (st) {
+      var w = derive(st), x = w.gifts[g.id];
+      if (!x || x.cancelled || x.paid[0]) return;
+      addEvents(st, [{ id: payId(g, 0), t: Date.now(), k: "adjust", n: g.n, item: "gift", c: g.id }]);
+    });
+    celebrateGifts();
+  }
+  // Each payout gets its little party once per device, when it first shows up here.
+  function celebrateGifts() {
+    var seen;
+    try { seen = JSON.parse(localStorage.getItem(GIFT_SEEN) || "[]"); } catch (e) { seen = []; }
+    if (!Array.isArray(seen)) seen = [];
+    var fresh = W.log.filter(function (e) { return e.item === "gift" && seen.indexOf(e.id) < 0; });
+    if (!fresh.length) return;
+    fresh.forEach(function (e) { seen.push(e.id); });
+    try { localStorage.setItem(GIFT_SEEN, JSON.stringify(seen.slice(-200))); } catch (e) {}
+    var recent = fresh.filter(function (e) { return Date.now() - e.t < 36 * 3600000; });
+    if (!recent.length) return;
+    var n = recent.reduce(function (a, e) { return a + (e.n || 0); }, 0);
+    acornEarned(n, "A gift! +" + n + " acorns. Wonderful work!");
+    giftAir.classList.remove("hooray"); void giftAir.offsetWidth; giftAir.classList.add("hooray");
+    if (!giftPop.hidden && giftMode === "") renderGiftCard();
+  }
+
+  function giftWhat(e) {
+    var g = W.gifts && W.gifts[e.c];
+    if (!g) return "Gift";
+    if (g.kind === "now") return "Gift" + (g.msg ? ": " + g.msg : " from home");
+    var m = /-(\d+)$/.exec(e.id), tr = m && g.tiers[+m[1]];
+    return tr ? "Gift: reached " + hrs(tr[0]) + " of focus" : "Gift challenge";
+  }
+  function hm(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  function deadlineWords(t) {
+    var d = new Date(t), now = new Date();
+    if (d.toDateString() === now.toDateString()) return hm(t) + (d.getHours() >= 18 ? " tonight" : " today");
+    var tm = new Date(now); tm.setDate(now.getDate() + 1);
+    if (d.toDateString() === tm.toDateString()) return hm(t) + " tomorrow";
+    return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) + ", " + hm(t);
+  }
+  function leftWords(ms) {
+    var m = Math.max(0, Math.floor(ms / 60000)), h = Math.floor(m / 60);
+    return (h ? h + " hr " : "") + (m % 60) + " min left";
+  }
+  function giftCheer(g) {
+    var nx = nextPrize(g), goal = prizeTiers(g).filter(function (t) { return t.give === 0; })[0];
+    if (!nx) return "You did it! Every gift earned. 🎉";
+    var r = nx.need - g.got;
+    var hitGoal = goal && g.reached[goal.i] && nx.need > goal.need;
+    if (g.got === 0) return "Start the timer: every 15 minutes counts.";
+    if (r === 1) return "One more acorn to the gift!";
+    if (r < 4) return "So close! " + r + " more acorns.";
+    if (hitGoal) return "You reached your goal! " + r + " more acorns to the next gift.";
+    if (r <= 8) return "Only " + focusWords(r * ACORN_MS).replace(/^0 hr /, "").replace(/ 0 min$/, "") + " of focus to go. You've got this!";
+    if (g.got * 2 >= nx.need) return "Past halfway. " + r + " more acorns to the next gift.";
+    return r + " more acorns to the next gift. Nice and steady.";
+  }
+
+  function renderGiftAir() {
+    if (!giftAir) return;
+    var list = liveGifts();
+    giftAir.hidden = !list.length;
+    if (!list.length) { if (!giftPop.hidden && giftMode === "") closeGift(false); return; }
+    var g = list[0], tag, lab;
+    if (g.kind === "now") { tag = "Open me!"; lab = "A gift balloon arrived. Tap to open it."; }
+    else {
+      var nx = nextPrize(g);
+      tag = nx ? g.got + " / " + nx.need : "🎉";
+      lab = nx ? "Gift challenge: " + g.got + " of " + nx.need + " acorns. Tap for details." : "Gift challenge: all gifts earned.";
+    }
+    giftTag.textContent = tag; giftLabel.textContent = lab;
+    if (!giftPop.hidden && giftMode === "") renderGiftCard();
+  }
+
+  function renderGiftCard() {
+    giftMode = ""; giftTitle.textContent = "Gift balloon";
+    giftBody.textContent = "";
+    var list = liveGifts();
+    if (!list.length) giftBody.appendChild(el("p", "empty", "No gift right now. Keep focusing: acorns still grow every 15 minutes."));
+    list.forEach(function (g) {
+      var sec = el("section", "gift-card");
+      if (g.kind === "now") {
+        sec.appendChild(icon("img/g-box.webp", "gift-box"));
+        sec.appendChild(el("p", "gift-big", "A gift for you: +" + g.n + " acorns"));
+        if (g.msg) sec.appendChild(el("p", "gift-msg", "“" + g.msg + "”"));
+        var ob = el("button", "s-btn go", "Open it"); ob.type = "button";
+        ob.addEventListener("click", function () { openNowGift(g); });
+        sec.appendChild(ob);
+        giftBody.appendChild(sec);
+        return;
+      }
+      sec.appendChild(el("p", "gift-big", "Gift challenge"));
+      if (g.msg) sec.appendChild(el("p", "gift-msg", "“" + g.msg + "”"));
+      sec.appendChild(el("p", "gift-now", "Focused so far: " + focusWords(g.got * ACORN_MS).replace(/^0 hr /, "") + " (" + g.got + (g.got === 1 ? " acorn)" : " acorns)")));
+      var tiers = prizeTiers(g), max = tiers.length ? tiers[tiers.length - 1].need : 1;
+      var bar = el("div", "gift-bar"), fill = el("i");
+      fill.style.width = Math.min(100, g.got / max * 100) + "%";
+      bar.appendChild(fill);
+      tiers.forEach(function (t) {
+        var tk = el("span", "gift-tick" + (g.reached[t.i] ? " on" : ""), hrs(t.need).replace(" hr", "h"));
+        tk.style.left = (t.need / max * 100) + "%";
+        bar.appendChild(tk);
+      });
+      sec.appendChild(bar);
+      var ul = el("ul", "gift-steps");
+      tiers.forEach(function (t) {
+        var done = !!g.reached[t.i], li = el("li", done ? "done" : "");
+        li.appendChild(el("span", "gs-mark", done ? "✓" : t.give ? "🎁" : "★"));
+        li.appendChild(el("span", "gs-what", hrs(t.need) + " · " + (t.give ? "+" + t.give + " acorns" : "your goal")));
+        li.appendChild(el("span", "gs-left", done ? (t.give ? "Earned!" : "Done!") : (t.need - g.got) + " to go"));
+        ul.appendChild(li);
+      });
+      sec.appendChild(ul);
+      sec.appendChild(el("p", "gift-cheer", giftCheer(g)));
+      sec.appendChild(el("p", "gift-due", "Finish by " + deadlineWords(g.until) + " · " + leftWords(g.until - Date.now())));
+      giftBody.appendChild(sec);
+    });
+    var pb = el("button", "s-btn small help-link", "Parent: set up gifts"); pb.type = "button";
+    pb.addEventListener("click", function () { parentGifts(); });
+    giftBody.appendChild(pb);
+  }
+
+  /* ---- the parent's gift editor ---- */
+  function localInput(t) {
+    var d = new Date(t), z = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "T" + z(d.getHours()) + ":" + z(d.getMinutes());
+  }
+  function field(label, input) { var l = el("label", "g-field"); l.appendChild(el("span", "", label)); l.appendChild(input); return l; }
+  function gInput(type, val, cls) { var i = el("input", "sync-input " + (cls || "")); i.type = type; i.value = val; if (type === "number") { i.inputMode = "decimal"; } return i; }
+
+  function parentGifts() {
+    closeGift(false);
+    tabIdx = 2; openShop();
+    askPin(function () { closeShop(false); openGift("edit"); }, function () {}, "A parent types the PIN to set up gifts.");
+  }
+  function renderGiftEditor(msg) {
+    giftMode = "edit"; giftTitle.textContent = "Set up a gift";
+    giftBody.textContent = "";
+    var form = el("div", "g-form"), kind = "challenge";
+    var r1 = radioRow("gkind", "Challenge: reach a focus goal by a deadline", true, function () { kind = "challenge"; show(); });
+    var r2 = radioRow("gkind", "Gift now: acorns right away", false, function () { kind = "now"; show(); });
+    form.appendChild(r1); form.appendChild(r2);
+
+    var ch = el("div", "g-sec"), now = new Date();
+    var start = new Date(now); start.setHours(0, 0, 0, 0);
+    var end = new Date(now); end.setHours(23, 59, 0, 0);
+    var fFrom = gInput("datetime-local", localInput(start)), fUntil = gInput("datetime-local", localInput(end));
+    ch.appendChild(field("Counts focus from", fFrom));
+    ch.appendChild(field("Deadline", fUntil));
+    var fGoal = gInput("number", "4", "g-num"); fGoal.min = "0"; fGoal.step = "0.25";
+    ch.appendChild(field("Her own goal, no prize (hours, optional)", fGoal));
+    ch.appendChild(el("p", "g-lab", "Gifts (hours of focus → acorns)"));
+    var rows = [[5, 4], [6, 4], ["", ""]].map(function (d) {
+      var row = el("div", "g-row");
+      var h = gInput("number", d[0], "g-num"); h.min = "0.25"; h.step = "0.25"; h.setAttribute("aria-label", "Hours of focus");
+      var a = gInput("number", d[1], "g-num"); a.min = "1"; a.step = "1"; a.setAttribute("aria-label", "Acorns to give");
+      row.appendChild(h); row.appendChild(el("span", "", "hr →")); row.appendChild(a); row.appendChild(el("span", "", "acorns"));
+      ch.appendChild(row);
+      return { h: h, a: a };
+    });
+    var nw = el("div", "g-sec");
+    var fN = gInput("number", "4", "g-num"); fN.min = "1"; fN.step = "1";
+    nw.appendChild(field("Acorns", fN));
+    var fMsg = gInput("text", "You can do it! Every 15 minutes counts.");
+    fMsg.maxLength = 120;
+    form.appendChild(ch); form.appendChild(nw);
+    form.appendChild(field("Message for her (optional)", fMsg));
+    function show() {
+      ch.hidden = kind !== "challenge"; nw.hidden = kind !== "now";
+      if (kind === "now" && /Every 15 minutes/.test(fMsg.value)) fMsg.value = "Just because we're proud of you.";
+      if (kind === "challenge" && /proud of you/.test(fMsg.value)) fMsg.value = "You can do it! Every 15 minutes counts.";
+    }
+    show();
+    var err = el("p", "sync-msg", msg || "");
+    var act = el("div", "sync-row");
+    act.appendChild(sBtn("Send gift", "go", function () {
+      var e = { t: Date.now(), k: "gift", c: newId(), msg: fMsg.value.trim().slice(0, 120) };
+      if (kind === "now") {
+        var n = Math.round(+fN.value);
+        if (!(n >= 1 && n <= 200)) { err.textContent = "Acorns: a whole number from 1 to 200."; return; }
+        e.item = "now"; e.n = n;
+      } else {
+        var from = new Date(fFrom.value).getTime(), until = new Date(fUntil.value).getTime();
+        if (!(until > Date.now())) { err.textContent = "The deadline must be in the future."; return; }
+        if (!(from < until)) { err.textContent = "Counting must start before the deadline."; return; }
+        var tiers = [], bad = false;
+        rows.forEach(function (r) {
+          if (r.h.value === "" && r.a.value === "") return;
+          var need = Math.round(+r.h.value * 4), give = Math.round(+r.a.value);
+          if (!(need >= 1 && need <= 400 && give >= 1 && give <= 200)) bad = true; else tiers.push([need, give]);
+        });
+        if (bad) { err.textContent = "Each gift needs hours (like 5 or 5.5) and a whole number of acorns."; return; }
+        if (!tiers.length) { err.textContent = "Add at least one gift step."; return; }
+        var goal = Math.round(+fGoal.value * 4);
+        if (fGoal.value !== "" && goal >= 1 && goal <= 400 && !tiers.some(function (t) { return t[0] === goal; })) tiers.push([goal, 0]);
+        tiers.sort(function (a, b) { return a[0] - b[0]; });
+        e.item = "challenge"; e.from = from; e.until = until; e.tiers = tiers.slice(0, 4);
+      }
+      updateStore(function (st) { addEvents(st, [e]); });
+      payGifts();
+      announce("Gift sent.");
+      renderGiftCard(); giftClose.focus();
+    }));
+    act.appendChild(sBtn("Cancel", "", function () { renderGiftCard(); }));
+    form.appendChild(act); form.appendChild(err);
+    giftBody.appendChild(form);
+
+    // gifts that are still on: each can be removed
+    var on = (W.giftList || []).filter(function (g) { return !g.cancelled && (g.kind === "now" ? !g.paid[0] : g.until > Date.now()); });
+    if (on.length) {
+      giftBody.appendChild(el("p", "sub-h", "Gifts that are on"));
+      var ul = el("ul", "g-on");
+      on.forEach(function (g) {
+        var li = el("li");
+        var txt = g.kind === "now" ? "+" + g.n + " acorns, waiting to be opened"
+          : prizeTiers(g).filter(function (t) { return t.give; }).map(function (t) { return hrs(t.need) + " → +" + t.give; }).join(", ") + " · by " + deadlineWords(g.until);
+        li.appendChild(el("span", "", txt));
+        var rm = sBtn("Remove", "", function () {
+          if (!rm.dataset.sure) { rm.dataset.sure = "1"; rm.textContent = "Remove it?"; return; }
+          updateStore(function (st) { addEvents(st, [{ t: Date.now(), k: "gift", item: "cancel", c: g.id }]); });
+          renderGiftEditor("Removed.");
+        });
+        li.appendChild(rm); ul.appendChild(li);
+      });
+      giftBody.appendChild(ul);
+    }
+    giftPop.scrollTop = 0;
+  }
+
+  function openGift(mode) {
+    if (!shopPop.hidden) closeShop(false);
+    if (!musicPop.hidden) closeMusic(false);
+    if (!helpPop.hidden) closeHelp(false);
+    W = readWallet();
+    giftPop.hidden = false; giftAir.setAttribute("aria-expanded", "true");
+    if (mode === "edit") renderGiftEditor(); else renderGiftCard();
+    giftClose.focus();
+  }
+  function closeGift(returnFocus) {
+    if (!giftPop || giftPop.hidden) return;
+    giftPop.hidden = true; giftAir.setAttribute("aria-expanded", "false"); giftMode = "";
+    if (returnFocus && !giftAir.hidden) giftAir.focus();
+  }
+  giftAir.addEventListener("click", function (e) { e.stopPropagation(); if (giftPop.hidden) openGift(); else closeGift(false); });
+  giftClose.addEventListener("click", function () { closeGift(true); });
+  giftPop.addEventListener("click", function (e) { e.stopPropagation(); });
+  giftPop.addEventListener("keydown", function (e) { if (e.key === "Escape") closeGift(true); e.stopPropagation(); });
+  document.addEventListener("click", function () { closeGift(false); });
+  [musicBtn, helpBtn].forEach(function (b) { b.addEventListener("click", function () { closeGift(false); }); });
+  // the deadline passes, a new day starts: check now and then
+  setInterval(function () { if (document.visibilityState === "visible") renderGiftAir(); }, 30000);
+
   renderAcorns();
+  payGifts();
   syncSoon(1500);
   window.addEventListener("hashchange", checkJoinLink);
   setTimeout(checkJoinLink, 0);

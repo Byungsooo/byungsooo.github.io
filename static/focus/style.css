@@ -758,3 +758,82 @@ button { cursor: pointer; }
   .tool { width: 42px; height: 42px; }
   .caption-box { font-size: 14px; padding: 1px 7px 0; letter-spacing: .03em; }
 }
+
+/* ---------- gift balloon ---------- */
+.gift-air {
+  position: absolute; z-index: 7;
+  top: 15%; left: 4%;
+  width: clamp(58px, 8.5cqw, 110px);
+  padding: 0; border: 0; background: transparent; cursor: pointer;
+  animation: air-drift 26s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
+}
+.gift-air[hidden] { display: none; }
+.gift-air img { width: 100%; height: auto; display: block; filter: drop-shadow(2px 3px 0 rgba(26,26,26,.18)); }
+.gift-air:focus-visible { outline: 3px dashed var(--ink); outline-offset: 4px; border-radius: 12px; }
+.gift-tag {
+  position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%) rotate(-3deg);
+  white-space: nowrap; font-size: clamp(15px, 1.7cqw, 19px); line-height: 1.2;
+  padding: 1px 8px 0; background: var(--paper);
+  border: 2.5px solid var(--ink); border-radius: 10px 7px 11px 8px / 8px 11px 7px 10px;
+}
+.gift-tag:empty { display: none; }
+@keyframes air-drift {
+  0%, 100% { transform: translate(0, 0) rotate(-2deg); }
+  25% { transform: translate(28%, -7%) rotate(1.5deg); }
+  50% { transform: translate(55%, 3%) rotate(-1deg); }
+  75% { transform: translate(24%, 8%) rotate(2deg); }
+}
+.gift-air.hooray { animation: air-hooray 1.4s ease-in-out 2, air-drift 26s ease-in-out infinite 2.8s; }
+@keyframes air-hooray {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-14%) scale(1.12) rotate(-6deg); }
+  60% { transform: translateY(4%) scale(.97) rotate(5deg); }
+}
+.gift-pop { left: 10px; right: auto; width: min(420px, calc(100cqw - 20px)); }
+.gift-card {
+  background: #fff; border: 2.5px solid var(--ink);
+  border-radius: 16px 12px 15px 13px / 13px 15px 12px 16px;
+  padding: 10px 12px; margin: 6px 0 10px; display: grid; gap: 6px;
+}
+.gift-card .gift-box { width: 72px; height: 72px; object-fit: contain; justify-self: center; }
+.gift-card .s-btn { justify-self: center; min-width: 140px; }
+.gift-big { margin: 0; font-size: 24px; line-height: 1.15; }
+.gift-msg { margin: 0; font-size: 19px; line-height: 1.25; color: #3E5F86; }
+.gift-now { margin: 0; font-size: 17px; }
+.gift-bar {
+  position: relative; height: 14px; margin: 4px 4px 22px;
+  background: #F0EDE4; border: 2px solid var(--ink); border-radius: 8px;
+}
+.gift-bar i { display: block; height: 100%; background: #5E9A4E; border-radius: 6px; transition: width .4s ease; }
+.gift-tick {
+  position: absolute; top: 100%; transform: translateX(-50%);
+  font-size: 14px; line-height: 1; padding-top: 4px; opacity: .75;
+}
+.gift-tick::before { content: ""; position: absolute; left: 50%; top: -14px; height: 12px; border-left: 2px solid var(--ink); }
+.gift-tick.on { opacity: 1; color: #3E7A30; }
+.gift-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.gift-steps li { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.gift-steps .gs-mark { width: 26px; text-align: center; flex: none; }
+.gift-steps .gs-what { flex: 1; }
+.gift-steps .gs-left { font-size: 16px; opacity: .8; }
+.gift-steps li.done .gs-mark { color: #3E7A30; font-size: 20px; }
+.gift-steps li.done .gs-left { color: #3E7A30; opacity: 1; }
+.gift-cheer { margin: 2px 0 0; font-size: 20px; line-height: 1.2; background: #FFF8DA; border-radius: 8px; padding: 4px 8px; }
+.gift-due { margin: 0; font-size: 16px; opacity: .85; }
+.g-form { display: grid; gap: 8px; }
+.g-sec { display: grid; gap: 8px; }
+.g-sec[hidden] { display: none; }
+.g-field { display: grid; gap: 2px; font-size: 17px; }
+.g-lab { margin: 4px 0 0; font-size: 17px; }
+.g-row { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.sync-input.g-num { width: 84px; }
+.g-on { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.g-on li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 17px; }
+@media (prefers-reduced-motion: reduce) {
+  .gift-air, .gift-air.hooray { animation: none !important; }
+}
+/* tall, narrow screens: the timer fills the top, so the balloon floats in the open sky below it */
+@container (max-aspect-ratio: 4/5) {
+  .gift-air { top: 50%; left: 5%; width: clamp(56px, 17cqw, 92px); }
+}

@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preload" href="fonts/PatrickHand-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="img/background.webp" as="image">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <main class="app" id="app" data-state="setup">
@@ -33,6 +33,12 @@
       </svg>
     </div>
 
+    <!-- ===== A hot-air balloon that brings gifts from a parent ===== -->
+    <button class="gift-air" id="giftAir" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="giftPop" hidden>
+      <img src="img/g-balloon.webp" alt="" width="360" height="646">
+      <span class="gift-tag" id="giftTag" aria-hidden="true"></span>
+      <span class="sr-only" id="giftLabel">Gift balloon</span>
+    </button>
     <!-- ===== Tree, with the little blue bird on its branch ===== -->
     <div class="tree">
       <img class="tree-img" src="img/tree.webp" alt="">
@@ -84,6 +90,14 @@
       </div>
     </div>
 
+    <!-- gift balloon card and the parent's gift editor -->
+    <div class="music-pop gift-pop" id="giftPop" role="dialog" aria-labelledby="giftTitle" hidden>
+      <div class="music-head">
+        <h2 id="giftTitle"><img src="img/g-box.webp" alt="" width="34" height="34"><span id="giftTitleText">Gift balloon</span></h2>
+        <button class="music-close" id="giftClose" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="gift-body" id="giftBody"></div>
+    </div>
     <!-- help guide -->
     <div class="music-pop help-pop" id="helpPop" role="dialog" aria-labelledby="helpTitle" hidden>
       <div class="music-head">
@@ -253,9 +267,9 @@
   <p class="sr-only" id="live" aria-live="polite"></p>
 </main>
 
-<script src="lines.js?v=9"></script>
-<script src="help.js?v=9"></script>
-<script src="help-marks.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="lines.js?v=10"></script>
+<script src="help.js?v=10"></script>
+<script src="help-marks.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

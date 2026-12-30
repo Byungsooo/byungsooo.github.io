@@ -3,7 +3,7 @@
    A family is a long random code kept on each device; the server stores only its SHA-256. */
 
 const ORIGINS = ["https://byungsooo.github.io", "http://localhost:8765", "http://127.0.0.1:8765"];
-const KINDS = new Set(["earn", "buy", "use", "refund", "pin", "adjust"]);
+const KINDS = new Set(["earn", "buy", "use", "refund", "pin", "adjust", "gift"]);
 const MAX_PUSH = 500;   // events accepted per request
 const MAX_PULL = 1000;  // events returned per request
 
@@ -37,6 +37,13 @@ function clean(e) {
   const out = { id, t: Math.round(t), k: e.k };
   if (e.n !== undefined) { if (!Number.isInteger(e.n) || Math.abs(e.n) > 10000) return null; out.n = e.n; }
   for (const f of ["item", "c", "d"]) if (e[f] !== undefined) { if (typeof e[f] !== "string" || e[f].length > 48) return null; out[f] = e[f]; }
+  if (e.msg !== undefined) { if (typeof e.msg !== "string" || e.msg.length > 200) return null; out.msg = e.msg; }
+  for (const f of ["from", "until"]) if (e[f] !== undefined) { if (typeof e[f] !== "number" || !isFinite(e[f]) || e[f] < 0 || e[f] > 1e13) return null; out[f] = Math.round(e[f]); }
+  if (e.tiers !== undefined) {   // a gift challenge: up to 4 [acorns needed, acorns given]
+    if (!Array.isArray(e.tiers) || e.tiers.length > 4) return null;
+    for (const x of e.tiers) if (!Array.isArray(x) || x.length !== 2 || !x.every(v => Number.isInteger(v) && v >= 0 && v <= 1000)) return null;
+    out.tiers = e.tiers.map(x => [x[0], x[1]]);
+  }
   for (const f of ["pin", "salt"]) if (e[f] !== undefined) { if (typeof e[f] !== "string" || e[f].length > 80) return null; out[f] = e[f]; }
   return out;
 }

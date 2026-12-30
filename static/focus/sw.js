@@ -1,15 +1,15 @@
 /* Quiet Hour service worker: keeps the whole page available offline. */
-var CACHE = "quiet-hour-v9";
+var CACHE = "quiet-hour-v10";
 /* Music is big, so it lives in its own cache that survives app updates. */
 var MUSIC = "quiet-hour-music-v1";
 var ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=9",
-  "./app.js?v=9",
-  "./lines.js?v=9",
-  "./help.js?v=9",
-  "./help-marks.js?v=9",
+  "./style.css?v=10",
+  "./app.js?v=10",
+  "./lines.js?v=10",
+  "./help.js?v=10",
+  "./help-marks.js?v=10",
   "./img/help/earn-ring.webp",
   "./img/help/earn-start.webp",
   "./img/help/join.webp",
@@ -62,7 +62,9 @@ var ASSETS = [
   "./img/acorn.webp",
   "./img/s-lunch.webp",
   "./img/s-kitchen.webp",
-  "./img/s-cash.webp"
+  "./img/s-cash.webp",
+  "./img/g-balloon.webp",
+  "./img/g-box.webp"
 ];
 
 self.addEventListener("install", function (e) {
