@@ -1,15 +1,15 @@
 /* Quiet Hour service worker: keeps the whole page available offline. */
-var CACHE = "quiet-hour-v11";
+var CACHE = "quiet-hour-v12";
 /* Music is big, so it lives in its own cache that survives app updates. */
 var MUSIC = "quiet-hour-music-v1";
 var ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=11",
-  "./app.js?v=11",
-  "./lines.js?v=11",
-  "./help.js?v=11",
-  "./help-marks.js?v=11",
+  "./style.css?v=12",
+  "./app.js?v=12",
+  "./lines.js?v=12",
+  "./help.js?v=12",
+  "./help-marks.js?v=12",
   "./img/help/earn-ring.webp",
   "./img/help/earn-start.webp",
   "./img/help/join.webp",

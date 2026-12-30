@@ -779,7 +779,9 @@ button { cursor: pointer; }
   border: 2.5px solid var(--ink); border-radius: 10px 7px 11px 8px / 8px 11px 7px 10px;
 }
 .gift-tag:empty { display: none; }
-.gift-tag b { font-weight: normal; }
+.gift-tag b { font-weight: normal; display: flex; align-items: center; gap: 4px; }
+.g-ico { width: 1.25em; height: 1.25em; object-fit: contain; flex: none; }
+.gs-mark .g-ico { width: 24px; height: 24px; vertical-align: middle; }
 .gift-tag span { font-size: .85em; opacity: .8; }
 @keyframes air-drift {
   0%, 100% { transform: translate(0, 0) rotate(-2deg); }

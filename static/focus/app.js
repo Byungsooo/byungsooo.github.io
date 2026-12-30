@@ -1609,17 +1609,20 @@
     giftAir.hidden = !list.length;
     if (!list.length) { if (!giftPop.hidden && giftMode === "") closeGift(false); return; }
     var g = list[0], top, sub = "", lab;
-    if (g.kind === "now") { top = "🎁 A gift for you!"; sub = "Tap to open"; lab = "A gift balloon arrived. Tap to open it."; }
+    if (g.kind === "now") { top = "A gift for you!"; sub = "Tap to open"; lab = "A gift balloon arrived. Tap to open it."; }
     else {
       var nx = nextPrize(g);
       if (nx) {
-        top = "🎁 +" + nx.give + " acorns at " + hrs(nx.need);
+        top = "+" + nx.give + " acorns at " + hrs(nx.need);
         sub = g.got + " of " + nx.need + " acorns";
         lab = "Gift challenge: +" + nx.give + " acorns when you reach " + hrs(nx.need) + " of focus. You have " + g.got + " of " + nx.need + " acorns. Tap for details.";
       } else { top = "🎉 All gifts earned!"; lab = "Gift challenge: all gifts earned."; }
     }
     giftTag.textContent = "";
-    giftTag.appendChild(el("b", "", top));
+    var tb = el("b");
+    if (!/^🎉/.test(top)) tb.appendChild(icon("img/g-box.webp", "g-ico"));
+    tb.appendChild(document.createTextNode(top));
+    giftTag.appendChild(tb);
     if (sub) giftTag.appendChild(el("span", "", sub));
     giftLabel.textContent = lab;
     if (!giftPop.hidden && giftMode === "") renderGiftCard();
@@ -1658,7 +1661,9 @@
       var ul = el("ul", "gift-steps");
       tiers.forEach(function (t) {
         var done = !!g.reached[t.i], li = el("li", done ? "done" : "");
-        li.appendChild(el("span", "gs-mark", done ? "✓" : t.give ? "🎁" : "★"));
+        var mk = el("span", "gs-mark", done ? "✓" : t.give ? "" : "★");
+        if (!done && t.give) mk.appendChild(icon("img/g-box.webp", "g-ico"));
+        li.appendChild(mk);
         li.appendChild(el("span", "gs-what", hrs(t.need) + " · " + (t.give ? "+" + t.give + " acorns" : "your goal")));
         li.appendChild(el("span", "gs-left", done ? (t.give ? "Earned!" : "Done!") : (t.need - g.got) + " to go"));
         ul.appendChild(li);
