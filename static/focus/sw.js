@@ -1,15 +1,15 @@
 /* Quiet Hour service worker: keeps the whole page available offline. */
-var CACHE = "quiet-hour-v12";
+var CACHE = "quiet-hour-v13";
 /* Music is big, so it lives in its own cache that survives app updates. */
 var MUSIC = "quiet-hour-music-v1";
 var ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=12",
-  "./app.js?v=12",
-  "./lines.js?v=12",
-  "./help.js?v=12",
-  "./help-marks.js?v=12",
+  "./style.css?v=13",
+  "./app.js?v=13",
+  "./lines.js?v=13",
+  "./help.js?v=13",
+  "./help-marks.js?v=13",
   "./img/help/earn-ring.webp",
   "./img/help/earn-start.webp",
   "./img/help/join.webp",
@@ -27,7 +27,9 @@ var ASSETS = [
   "./img/help/use-checks.webp",
   "./img/help/use-open.webp",
   "./manifest.webmanifest",
-  "./icon.svg",
+  "./icon-32.png",
+  "./icon-64.png",
+  "./icon-maskable-512.png",
   "./icon-192.png",
   "./icon-512.png",
   "./apple-touch-icon.png",
