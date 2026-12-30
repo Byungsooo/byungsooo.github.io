@@ -1608,14 +1608,20 @@
     var list = liveGifts();
     giftAir.hidden = !list.length;
     if (!list.length) { if (!giftPop.hidden && giftMode === "") closeGift(false); return; }
-    var g = list[0], tag, lab;
-    if (g.kind === "now") { tag = "Open me!"; lab = "A gift balloon arrived. Tap to open it."; }
+    var g = list[0], top, sub = "", lab;
+    if (g.kind === "now") { top = "🎁 A gift for you!"; sub = "Tap to open"; lab = "A gift balloon arrived. Tap to open it."; }
     else {
       var nx = nextPrize(g);
-      tag = nx ? g.got + " / " + nx.need : "🎉";
-      lab = nx ? "Gift challenge: " + g.got + " of " + nx.need + " acorns. Tap for details." : "Gift challenge: all gifts earned.";
+      if (nx) {
+        top = "🎁 +" + nx.give + " acorns at " + hrs(nx.need);
+        sub = g.got + " of " + nx.need + " acorns";
+        lab = "Gift challenge: +" + nx.give + " acorns when you reach " + hrs(nx.need) + " of focus. You have " + g.got + " of " + nx.need + " acorns. Tap for details.";
+      } else { top = "🎉 All gifts earned!"; lab = "Gift challenge: all gifts earned."; }
     }
-    giftTag.textContent = tag; giftLabel.textContent = lab;
+    giftTag.textContent = "";
+    giftTag.appendChild(el("b", "", top));
+    if (sub) giftTag.appendChild(el("span", "", sub));
+    giftLabel.textContent = lab;
     if (!giftPop.hidden && giftMode === "") renderGiftCard();
   }
 

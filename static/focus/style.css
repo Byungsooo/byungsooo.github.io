@@ -772,12 +772,15 @@ button { cursor: pointer; }
 .gift-air img { width: 100%; height: auto; display: block; filter: drop-shadow(2px 3px 0 rgba(26,26,26,.18)); }
 .gift-air:focus-visible { outline: 3px dashed var(--ink); outline-offset: 4px; border-radius: 12px; }
 .gift-tag {
-  position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%) rotate(-3deg);
-  white-space: nowrap; font-size: clamp(15px, 1.7cqw, 19px); line-height: 1.2;
-  padding: 1px 8px 0; background: var(--paper);
+  position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%) rotate(-2deg);
+  display: flex; flex-direction: column; align-items: center;
+  white-space: nowrap; font-size: clamp(15px, 1.6cqw, 18px); line-height: 1.15;
+  padding: 2px 9px 1px; background: var(--paper);
   border: 2.5px solid var(--ink); border-radius: 10px 7px 11px 8px / 8px 11px 7px 10px;
 }
 .gift-tag:empty { display: none; }
+.gift-tag b { font-weight: normal; }
+.gift-tag span { font-size: .85em; opacity: .8; }
 @keyframes air-drift {
   0%, 100% { transform: translate(0, 0) rotate(-2deg); }
   25% { transform: translate(28%, -7%) rotate(1.5deg); }
@@ -835,5 +838,5 @@ button { cursor: pointer; }
 }
 /* tall, narrow screens: the timer fills the top, so the balloon floats in the open sky below it */
 @container (max-aspect-ratio: 4/5) {
-  .gift-air { top: 50%; left: 5%; width: clamp(56px, 17cqw, 92px); }
+  .gift-air { top: auto; bottom: 33%; left: 9%; width: clamp(44px, min(15cqw, 11cqh), 76px); }
 }
